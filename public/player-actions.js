@@ -48,7 +48,7 @@ function playerActionControls(submit){
         section.disabled=true;
         try{
           await submit(form.kind==='prompt'?{action:'answer',game,scope:form.scope,choice:choices[0]}:{action:'submit',game,scope:form.scope,answer:{targets,roles:choices,pass}});
-          notice.textContent=form.kind==='public'?'已申报，请在桌面公开，等候说书人确认。':'已提交给说书人。';
+          notice.textContent=form.kind==='public'?'已申报，请在桌面公开，等候说书人确认。':'选择已记录。';
         }catch(e){notice.textContent=e.message;}finally{section.disabled=false;}
       }
       const ok=document.createElement('button');ok.textContent=form.kind==='public'?'申报公开行动':'提交选择';ok.onclick=()=>send(false);section.append(ok);

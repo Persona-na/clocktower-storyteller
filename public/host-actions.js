@@ -139,6 +139,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     if(!active.length)return;
     const h=document.createElement('h2');h.textContent='玩家待处理行动';queue.append(h);
     for(const r of active){
+      if(r.form.kind==='night'&&!r.answer.pass)apply(r);
       const line=document.createElement('p');line.textContent=r.seat+'号 · '+r.summary+' ';
       const ok=document.createElement('button');ok.textContent=r.form.kind==='public'?'确认已公开并结算':r.form.kind==='night'?'采用玩家选择':'确认处理';
       ok.onclick=()=>apply(r);
@@ -152,12 +153,18 @@ if(document.documentElement.classList.contains('cloud-host')){
     if(sending)return;
     sending=key;
     try{
+      const snapshot=await roomRequest('/api/action-queue?snapshot=1');
+      if(busy || key!==S.startedSeq+'/'+S.revision || !snapshot.rows)return;
+      if(snapshot.revision!==S.revision){
+        const latest=await roomRequest('/api/game');
+        if(!busy && key===S.startedSeq+'/'+S.revision){S=latest;targets=[];render();}
+        return;
+      }
       if(key!==published){
         const menu=forms();await roomRequest('/api/action-menu',{game:S.startedSeq,revision:S.revision,forms:menu});
         currentForms=menu;published=key;
       }
-      const rows=await roomRequest('/api/action-queue');
-      if(key===S.startedSeq+'/'+S.revision)draw(rows);
+      draw(snapshot.rows);
     }catch(e){if(e.status!==409)console.warn('玩家行动同步失败',e.message);}
     finally{sending='';}
   }

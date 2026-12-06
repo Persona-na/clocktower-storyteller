@@ -1,5 +1,5 @@
 // The storyteller publishes only player-safe choices from the active rules engine.
-function playerActions(db){
+function playerActions(db,autoResolve){
   db.exec(`CREATE TABLE IF NOT EXISTS action_menu_cloud(game INTEGER PRIMARY KEY,revision INTEGER,menu TEXT);
     CREATE TABLE IF NOT EXISTS player_prompt_cloud(id INTEGER PRIMARY KEY,game INTEGER,seat INTEGER,round INTEGER,phase TEXT,label TEXT,options TEXT,answered INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS action_request_cloud(id INTEGER PRIMARY KEY,game INTEGER,seat INTEGER,scope TEXT,form TEXT,answer TEXT,summary TEXT,status TEXT);
@@ -43,15 +43,17 @@ function playerActions(db){
     const choices=form.pairs?targets.map((n,i)=>n+'号 · '+names[i]):[...targets.map(n=>n+'号'),...names];
     const summary=form.label+(pass?' · 本次放弃':choices.length?' · '+choices.join('、'):'');
     const old=pending(s).find(r=>r.seat===seat&&r.scope===form.scope);
-    if(old && JSON.stringify(old.answer)===JSON.stringify(answer))return;
+    if(old && JSON.stringify(old.answer)===JSON.stringify(answer))return {automatic:false};
     if(old)db.prepare("UPDATE action_request_cloud SET status='replaced' WHERE id=?").run(old.id);
-    db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
+    const inserted=db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
       .run(s.startedSeq,seat,form.scope,JSON.stringify(form),JSON.stringify(answer),summary);
-    mail(s.startedSeq,seat,summary+(form.kind==='public'?' · 等待说书人确认公开':' · 已提交，等候说书人处理'));
+    if(autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
+    mail(s.startedSeq,seat,summary+(form.kind==='public'?' · 等待说书人确认公开':' · 选择已记录'));
+    return {automatic:false};
   }
   function transact(fn){
     db.exec('BEGIN IMMEDIATE');
-    try{fn();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+    try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}
   }
   function reject(s,id){
     const r=pending(s).find(r=>r.id===id);if(!r)fail('申报已处理');
@@ -91,7 +93,7 @@ function playerActions(db){
     const receipt=events.find(e=>e.type==='player_action_confirmed')?.payload;
     if(receipt?.request!==id || receipt.seat!==r.seat || receipt.scope!==r.scope || (r.form.kind==='public'&&!guarded.includes(r.form.id)))fail('申报与本次行动不符');
     db.prepare("UPDATE action_request_cloud SET status='done' WHERE id=?").run(id);
-    mail(state.startedSeq,r.seat,r.summary+(r.form.kind==='public'?' · 已确认公开并结算':' · 已处理'));
+    mail(state.startedSeq,r.seat,r.summary+(r.form.kind==='public'?' · 已确认公开并结算':receipt.automatic?' · 选择已记录':' · 已处理'));
   }
   function prompts(s,seat){
     if(s.phase==='ended')return [];
