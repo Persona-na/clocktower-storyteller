@@ -44,7 +44,7 @@
       el('rule').textContent=data.card?.rule||'';
       const art=el('art');art.hidden=!data.card?.portrait;
       if(data.card?.portrait && art.getAttribute('src')!==data.card.portrait)art.src=data.card.portrait;
-      el('phase').textContent='第 '+data.round+' 轮 · '+({day:'白天',night:'夜晚'}[data.phase]||'对局');
+      el('phase').textContent=data.phase==='ended'?['对局已结束',data.result].filter(Boolean).join(' · '):'第 '+data.round+' 轮 · '+({day:'白天',night:'夜晚'}[data.phase]||'对局');
       const board=JSON.stringify(data.board),mail=JSON.stringify(data.messages);
       if(board!==lastBoard){lastBoard=board;el('roleList').replaceChildren(...data.board.map(c=>{const p=document.createElement('p');p.textContent=c.name+' · '+c.rule;return p;}));}
       if(mail!==lastMail){lastMail=mail;showRoomMail(el('mail'),data.messages);}el('seat').hidden=el('chat').hidden=false;status('');
