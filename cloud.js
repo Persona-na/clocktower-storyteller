@@ -1,3 +1,4 @@
+const {openingCard,publicBoard}=require('./cloud-delivery');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -61,6 +62,11 @@ function cloudGateway(db, secret) {
       setCookie('ct_player',session);
       return json({ok:true});
     }
+    if(route==='/api/inbox' && req.method==='GET'){
+      if(!admin) reject(403,'需要说书人登录');
+      const game=current()?.startedSeq;
+      return json(db.prepare("SELECT seat,MAX(id) AS latest FROM mail_cloud WHERE game=? AND sender='玩家' GROUP BY seat ORDER BY latest DESC").all(game??-1));
+    }
     if (route==='/api/player' || route==='/api/room') {
       if(route==='/api/room'&&!admin) reject(403,'需要说书人登录');
       const body=post?await input():{};
@@ -83,13 +89,11 @@ function cloudGateway(db, secret) {
         db.prepare('INSERT INTO seats_cloud(game,seat,invite) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET invite=excluded.invite,session=NULL').run(game,seat,digest(invite));
         return json({invite});
       }
-      if(post && route==='/api/room' && body.action==='card') {
-        const {name,rule,portrait}=body;
-        if(typeof name!=='string'||typeof rule!=='string'||!name||!rule) reject(400,'身份卡信息不完整');
-        const art=typeof portrait==='string' && /^portraits\/[a-z0-9_/-]+\.png$/i.test(portrait)?portrait:null;
-        const small=art?.replace('portraits/','seat-art/').replace(/\.png$/,'.webp');
-        const card=JSON.stringify({name,rule,portrait:small && fs.existsSync(path.join(__dirname,'public',small))?small:art});
-        db.prepare('INSERT INTO seats_cloud(game,seat,card) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET card=excluded.card').run(game,seat,card);
+      if(post && route==='/api/room' && body.action==='heroArt'){
+        const card=openingCard(state,seat);
+        if(state.script!=='sword'||card?.portrait!=='seat-art/sword-anime/hero.webp'||!['male','female'].includes(body.art)) reject(400,'该座位不支持选择勇者立绘');
+        if(body.art==='female')card.portrait='seat-art/sword-anime/hero-female.webp';
+        db.prepare('INSERT INTO seats_cloud(game,seat,card) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET card=excluded.card').run(game,seat,JSON.stringify(card));
         return json({ok:true});
       }
       if(post) {
@@ -98,8 +102,8 @@ function cloudGateway(db, secret) {
         return json({ok:true});
       }
       const binding=db.prepare('SELECT card FROM seats_cloud WHERE game=? AND seat=?').get(game,seat);
-      const messages=db.prepare('SELECT sender,content FROM (SELECT id,sender,content FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
-      return json({seat,round:state.round,phase:state.phase,card:JSON.parse(binding?.card||'null'),messages});
+      const messages=db.prepare('SELECT id,sender,content,image FROM (SELECT id,sender,content,image FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
+      return json({seat,round:state.round,phase:state.phase,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),messages,board:publicBoard(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {
@@ -107,6 +111,7 @@ function cloudGateway(db, secret) {
       res.end(fs.readFileSync(path.join(__dirname,'public/cloud-entry.html')));
       return true;
     }
+    if(route==='/index.html' && admin){res.writeHead(302,{Location:'/host'});res.end();return true;}
     if(route==='/host' && admin) req.url='/index.html';
     return false;
   };

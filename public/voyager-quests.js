@@ -11,6 +11,7 @@ function questGrant(t){
   const key=picker.value,card=VOYAGER_QUESTS[key],box=$('questPreview');
   if(!card){box.innerHTML='<label>任务及失败后果<textarea id="questNote"></textarea></label>';return}
   box.innerHTML='<p>'+esc(card[1])+'</p>';
+  if(location.pathname==='/host'){const img=new Image();img.className='potion-card';img.src='voyager-quests/'+key+'.png';box.append(img);return;}
   try{
    const blob=await drawInitialCard({script:SCRIPTS.sword.name,type:'o',badge:'任务卡',section:'穿越任务',seat:t.p.seat,name:card[0],rule:card[1],portrait:'voyager-quests/art/'+key+'.png',wide:true});
    if(!box.isConnected||picker.value!==key)return;

@@ -2,6 +2,6 @@
 <header><h1>钟楼 <span id="heading">对局房间</span></h1></header>
 <section id="landing"><h2>加入对局</h2><p>从说书人发给你的座位链接进入。已入座的玩家可以直接返回。</p><a href="/player">返回我的座位</a> · <a href="/host">说书人登录</a></section>
 <section id="login" hidden><h2>说书人登录</h2><form id="signin"><label>管理口令<input id="key" type="password" required autocomplete="current-password"></label><button>进入魔典</button></form></section>
-<section id="seat" hidden><h2 id="identity">等待分发身份</h2><img id="art" hidden alt=""><p id="rule"></p><p id="phase"></p></section>
+<section id="seat" hidden><h2 id="identity">等待分发身份</h2><img id="art" hidden alt=""><p id="rule"></p><p id="phase"></p><details><summary>本剧本角色表</summary><div id="roleList"></div></details></section>
 <section id="chat" hidden><h2>与说书人通信</h2><div id="mail"></div><form id="reply"><label>给说书人的私信<textarea id="message" maxlength="2000" required></textarea></label><button>发送</button></form></section>
 <p id="status" role="status"></p></main><script src="/room-api.js"></script><script src="/player.js"></script></body></html>

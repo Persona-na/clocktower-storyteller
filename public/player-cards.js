@@ -68,6 +68,7 @@ async function drawInitialCard(card){
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('身份卡生成失败')),'image/png'));
 }
 function openInitialCards(){
+ if(document.documentElement?.classList?.contains("cloud-host"))return;
  const modal=$('initialCards'),list=$('cardSeats'),script=scriptId();
  if(!CARD_SCRIPTS.has(script))return;
  const start=currentGameEvents().find(e=>e.type==='game_started');
@@ -115,6 +116,7 @@ function openInitialCards(){
  $('cardClose').onclick=()=>modal.close();modal.showModal();select(0);
 }
 function initialCardsEntry(){
+ if(document.documentElement?.classList?.contains("cloud-host"))return;
  if(!CARD_SCRIPTS.has(scriptId())||S.phase!=='night'||S.round!==1)return;
  const b=document.createElement('button');b.textContent='分发开局身份卡';b.id='initialCardsOpen';b.onclick=openInitialCards;
  $('storytellerGuide').prepend(b);

@@ -16,6 +16,7 @@
   try{
     if(invite){await roomRequest('/api/join',{invite});history.replaceState(null,'','/player');}
   }catch(err){status(err.message);return;}
+  let lastBoard,lastMail;
   async function refresh(){
     try{
       const data=await roomRequest('/api/player');
@@ -25,7 +26,9 @@
       const art=el('art');art.hidden=!data.card?.portrait;
       if(data.card?.portrait && art.getAttribute('src')!==data.card.portrait)art.src=data.card.portrait;
       el('phase').textContent='第 '+data.round+' 轮 · '+({day:'白天',night:'夜晚'}[data.phase]||'对局');
-      showRoomMail(el('mail'),data.messages);el('seat').hidden=el('chat').hidden=false;status('');
+      const board=JSON.stringify(data.board),mail=JSON.stringify(data.messages);
+      if(board!==lastBoard){lastBoard=board;el('roleList').replaceChildren(...data.board.map(c=>{const p=document.createElement('p');p.textContent=c.name+' · '+c.rule;return p;}));}
+      if(mail!==lastMail){lastMail=mail;showRoomMail(el('mail'),data.messages);}el('seat').hidden=el('chat').hidden=false;status('');
     }catch(err){
       status(err.message);
       if([403,409].includes(err.status)){el('seat').hidden=el('chat').hidden=true;return;}

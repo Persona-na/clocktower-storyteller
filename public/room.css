@@ -21,3 +21,6 @@
   .room #landing a { display: inline-flex; align-items: center; min-height: 44px; }
   .room #rule { line-height: 1.7; }
 }
+
+.cloud-host :is(#copyPlayerInformation,#cardCopy,#copyDawn,#copyScriptBoard,#resultCopy,#swCopy,#noticeCopy,#v5Copy,#wardCopy,#lunaticCopy,[data-copy],[data-copy-potion],#potionPreview a[download],#questPreview button,#questPreview a,.potion-card ~ a[download]) { display:none !important }
+.room #mail img { max-width:100%; height:auto; display:block; margin-top:8px; }

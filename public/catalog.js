@@ -113,7 +113,7 @@ function isDemon(p){return R[p.role]?.[1]==="d"}
 function abilityUsed(p,r){return (p.gained===r||p.v5ExtraAbility===r||(p.role==='cannibal'&&r!=='cannibal'))?!!p.gainedUsed:!!p.used}
 function spendAbility(p,r){if(p.gained===r||p.v5ExtraAbility===r||(p.role==='cannibal'&&r!=='cannibal'))p.gainedUsed=true;else p.used=true}
 
-function portraitPath(p,script=scriptId()){return portraitForRole(role(p),script)}
+function portraitPath(p,script=scriptId()){const art=portraitForRole(role(p),script);return typeof location!=='undefined'&&location.pathname==='/host'?art.replace(/^portraits\/(.*)\.png$/,'seat-art/$1.webp'):art}
 
 // Shared player-facing rules: UI and exported boards use exactly this text.
 const PLAYER_RULES={
