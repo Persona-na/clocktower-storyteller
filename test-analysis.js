@@ -3,7 +3,6 @@ const { engine, generateAll } = require('./tools/generate-analysis-fixtures');
 const logicModule = require('./public/conflict-engine');
 const { api } = engine(), fixtures = generateAll();
 const copy = x => JSON.parse(JSON.stringify(x));
-assert.deepEqual(fixtures[0].state.events.filter(e => e.type !== 'relationship_recorded'), fixtures[1].state.events.filter(e => e.type !== 'relationship_recorded'), 'controlled pair has identical roles, information and public actions');
 function add(s, type, payload, opts = {}) { const event = { seq: ++s.seq, round: s.round, phase: s.phase, type, payload, ...opts }; s.events.push(event); return event; }
 function empty() {
   const s = copy(fixtures[0].state); s.events = [s.events[0]]; s.seq = 1; s.round = 1; s.phase = 'day';
@@ -45,20 +44,6 @@ assert.equal(api.project(s).claims.length, 2, 'separate nights remain separate c
 const source = s.events.find(e => e.type === 'information_claimed');
 message(s, 'p4', 'fortune', { ...fake, speaker: 'p4', sourceClaimSeq: source.seq });
 assert.equal(api.project(s).claims.length, 2, 'quotations retain the original speaker');
-
-// Directional relations do not become reciprocal or transitive. Opposing observations survive.
-s = empty(); message(s, 'p3', 'fortune', { targets: ['p9', 'p10'], value: 'yes' });
-const formulaBefore = logic.compile(s).formula.clauses;
-add(s, 'relationship_recorded', { from: 'p1', to: 'p2', stance: 'trust' });
-add(s, 'relationship_recorded', { from: 'p2', to: 'p3', stance: 'trust' });
-assert.deepEqual(logic.compile(s).formula.clauses, formulaBefore);
-add(s, 'relationship_recorded', { from: 'p1', to: 'p3', stance: 'trust' });
-assert.deepEqual(logic.compile(s).formula.clauses, formulaBefore);
-add(s, 'relationship_recorded', { from: 'p4', to: 'p3', stance: 'suspect' });
-assert.equal(api.project(s).relations.filter(r => r.to === 'p3').length, 3);
-add(s, 'relationship_recorded', { from: 'p1', to: 'p3', stance: 'clear' });
-assert.equal(api.project(s).relations.some(r => r.from === 'p1' && r.to === 'p3'), false);
-assert.equal(api.project(s).relations.some(r => r.from === 'p3' && r.to === 'p1'), false);
 
 // Private delivery, truthful publication and withdrawal are distinct knowledge events.
 s = empty();
@@ -121,4 +106,4 @@ for (const f of fixtures) {
 }
 assert.deepEqual(logic.compile(fixtures[0].state).formula.clauses, logic.compile(fixtures[1].state).formula.clauses, 'social reversal cannot change logic');
 assert.equal(report.reduce((n, r) => n + r.choices, 0), 383);
-console.log('PASS analysis projection: public/private isolation; fabricated statements; temporal dedup; quoted sources; separate relations; undo and historical cutoffs; Drunk identity; free-text gaps; six complete synthetic games and 383 production-legal options.');
+console.log('PASS analysis projection: public/private isolation; fabricated statements; temporal dedup; quoted sources; undo and historical cutoffs; Drunk identity; free-text gaps; six complete synthetic games and 383 production-legal options.');

@@ -39,7 +39,6 @@ function buildPlayerHistory(state, playerId) {
       const body = typeof discussion !== 'undefined' ? discussion.format(discussion.cleanClaim(q, e), state.players) : q.text || JSON.stringify(q);
       add(e, 'discussion', `${historyRoleName(q.ability)} · 公开信息声明`, body, `声称属于第${q.aboutRound}${q.aboutPhase === 'day' ? '天' : '夜'}；可能是原样公开、改述或编造。`);
     }
-    if (e.type === 'relationship_recorded' && (q.from === playerId || q.to === playerId)) add(e, 'discussion', '明确态度观察', `${seat(q.from)}${q.stance === 'trust' ? '明确信任' : q.stance === 'suspect' ? '明显怀疑' : '撤回此前对'}${seat(q.to)}${q.stance === 'clear' ? '的态度' : ''}`, q.note || '单向关系，不自动推导相互或传递的信任。');
     if (['bard_declared','juggle_declared','snowman_guessed','news_published'].includes(e.type) && q.actor === playerId) add(e, 'action', {bard_declared:'游歌者公开选择',juggle_declared:'杂耍公开猜测',snowman_guessed:'雪人公开猜测',news_published:'公开宣读新闻'}[e.type], q.text || (q.guesses ? q.guesses.map(g=>seat(g.player)+'：'+historyRoleName(g.role)).join('、') : q.targets ? seats(q.targets)||'零名玩家' : seat(q.target)));
     if (e.type === 'game_started') {
       const p = positions.get(playerId);

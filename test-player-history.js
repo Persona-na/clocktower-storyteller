@@ -122,8 +122,7 @@ console.log('PASS player history: game/recipient/undo isolation, exact messages,
 
 event(s, 'player_claimed', { speaker: 'p2', claimedRole: 'oracle' });
 event(s, 'information_claimed', { speaker: 'p2', ability: 'oracle', aboutRound: 1, aboutPhase: 'night', value: '0', text: '公开说得到0' });
-event(s, 'relationship_recorded', { from: 'p2', to: 'p3', stance: 'suspect' });
-assert.equal(history(s, 'p2', 'discussion').length, 3);
-assert.match(history(s, 'p3', 'discussion')[0].body, /2号明显怀疑3号/);
+assert.equal(history(s, 'p2', 'discussion').length, 2);
+assert.equal(history(s, 'p3', 'discussion').length, 0);
 assert.equal(history(s, 'p1', 'discussion').length, 0);
-console.log('PASS player history: public declarations and directed social observations appear only for involved players');
+console.log('PASS player history: public declarations appear only for involved players');

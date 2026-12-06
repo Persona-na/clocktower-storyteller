@@ -48,13 +48,6 @@ function potionGrantPanel(t){
   if(card){t.p.potionId=picker.value;event('potion_granted',{player:t.p.id,potion:picker.value})}
  });
 }
-function showGrantedPotions(){
- const panel=$('panel');
- for(const p of S.players.filter(p=>SWORD_POTIONS[p.potionId])){
-  const d=document.createElement('details');d.innerHTML='<summary>'+name(p.id)+' · '+SWORD_POTIONS[p.potionId].name+'药剂卡</summary>'+potionMarkup(p.potionId);
-  panel.append(d);wirePotionCopies(d);
- }
-}
 function potionAvailable(p){
  if(!p.alive||p.apothecaryResolved||p.potionIneffective||!activeAbility(p,'apothecary')||S.phase==='ended')return false;
  const v=S.currentVote;
@@ -87,21 +80,4 @@ function useSwordPotion(p){
   event('information_delivered',{recipient:p.id,content:text});pendingResult={title:'私下通知'+name(p.id),body:text,copyText:text};
  }
  p.apothecaryResolved=true;event('potion_used',{player:p.id,potion:id});swordRefresh();swordCheck();
-}
-
-function openPotionCards(){
- const dialog=$('potionCardsDialog'),picker=$('potionCardsSelect'),preview=$('potionCardsPreview'),status=$('potionCardsStatus');
- const holders=S?.script==='sword'?S.players.filter(p=>Object.hasOwn(SWORD_POTIONS,p.potionId)):[];
- picker.replaceChildren(...Object.entries(SWORD_POTIONS).map(([id,card])=>{
-  const seats=holders.filter(p=>p.potionId===id).map(p=>p.seat+'号');
-  return new Option(card.name+(seats.length?' · 已发给'+seats.join('、'):''),id);
- }));
- picker.value=holders[0]?.potionId||'repeat';
- function update(){
-  preview.innerHTML=potionMarkup(picker.value);status.textContent='';
-  wirePotionCopies(preview,status);
- }
- picker.onchange=update;update();
- $('potionCardsClose').onclick=()=>dialog.close();
- dialog.showModal();
 }

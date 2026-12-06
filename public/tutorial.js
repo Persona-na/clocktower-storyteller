@@ -72,7 +72,6 @@
     if (lessonId === 'sv' && $('juggleSave')) { const d = $('juggleSave').closest('details'); d.id = 'tutorialJuggleDetails'; d.querySelector('summary').id = 'tutorialJuggleHeading'; }
     if (snap.history) openPlayerHistory(snap.history);
     const a = snap.analysis; analysisSource = a.source; analysisTab = a.tab; analysisViewer = a.viewer; analysisCutoff = a.cutoff;
-    if (snap.open.includes('sceneRelationsDialog')) openSceneRelations();
     if (snap.open.includes('analysisDialog')) { $('analysisDialog').showModal(); renderAnalysisShell(); if (a.html && a.rows.length) { analysisPreviewRows = structuredClone(a.rows); analysisPreviewContext = structuredClone(a.context); $('analysisPreviewResults').innerHTML = a.html; $('analysisPreviewSort').onchange = renderAnalysisPreviewCards; renderAnalysisPreviewCards(); } }
     if (snap.open.includes('setup')) { setupDraft = structuredClone(snap.setup); draft = setupDraft?.players || []; $('seats').innerHTML = snap.seats; $('setup').showModal(); }
     for (const [id, value, checked] of snap.fields) { const el = $(id); if (!el) continue; el.value = value; el.checked = checked; if (id === 'seatInput') el.oninput?.(); else if (['recordRole', 'recordPhiloAbility', 'claimZero', 'infoChoice', 'analysisPreviewSort'].includes(id)) el.onchange?.(); }

@@ -12,12 +12,12 @@ function engine() {
   return { context, run, state, meta, api, call };
 }
 const definitions = [
-  { id: 'tb-cover', name: '灾祸 · 共情者与邪恶方伪装', script: 'tb', roles: ['empath', 'fortune', 'washerwoman', 'chef', 'undertaker', 'monk', 'soldier', 'poisoner', 'spy', 'imp'], trust: true, description: '投毒者连续选择共情者；邪恶玩家以未在场角色伪装。预演比较0、1、2与既有公开身份及信息是否冲突。关系记录保留供说书人参考，不参与逻辑求解。' },
-  { id: 'tb-pressure', name: '灾祸 · 同样声明，关系反转对照', script: 'tb', roles: ['empath', 'fortune', 'washerwoman', 'chef', 'undertaker', 'monk', 'soldier', 'poisoner', 'spy', 'imp'], trust: false, description: '与“共情者与邪恶方伪装”使用相同角色、公开声明和能力信息，只改变明确支持与怀疑。两者的逻辑约束完全相同，用于验证关系不会凭空改变信息的真假相容性。' },
-  { id: 'tb-drunk', name: '灾祸 · 酒鬼的重复信息', script: 'tb', roles: ['drunk', 'fortune', 'chef', 'washerwoman', 'monk', 'soldier', 'poisoner', 'imp'], trust: true, description: '8人合法配置，1号酒鬼认为自己是共情者。公开身份只记录共情者；反复声称同类信息不会被当成多个独立来源。' },
-  { id: 'sv-vortox', name: '梦殒 · 假信息也可能暴露恶魔', script: 'sv', roles: ['dreamer', 'mathematician', 'clockmaker', 'oracle', 'flowergirl', 'towncrier', 'sage', 'witch', 'cerenovus', 'vortox'], trust: true, description: '涡流在场，筑梦师必须得到两个错误角色。某些合法假信息吻合恶魔的博学者伪装，另一些会使其声明受到质疑；真假不等同于对哪方有利。' },
-  { id: 'sv-nodashii', name: '梦殒 · 诺达鲺邻座中毒', script: 'sv', roles: ['dreamer', 'mathematician', 'clockmaker', 'oracle', 'flowergirl', 'towncrier', 'sage', 'witch', 'cerenovus', 'nodashii'], trust: false, description: '诺达鲺使最近镇民筑梦师中毒。允许真、假选项均参与比较；公共模型不会读取后台中毒标记来替玩家下结论。' },
-  { id: 'sv-free', name: '梦殒 · 哲学家与自由问答', script: 'sv', roles: ['dreamer', 'oracle', 'clockmaker', 'mathematician', 'seamstress', 'artist', 'philosopher', 'barber', 'sweetheart', 'witch', 'cerenovus', 'vortox'], trust: true, description: '12人合法配置，哲学家获得艺术家能力，原艺术家因此醉酒；原样公开与自由问答同时存在，未能结构化的陈述明确列为覆盖缺口。' }
+  { id: 'tb-cover', name: '灾祸 · 共情者与邪恶方伪装', script: 'tb', roles: ['empath', 'fortune', 'washerwoman', 'chef', 'undertaker', 'monk', 'soldier', 'poisoner', 'spy', 'imp'], spareDemon: true, description: '投毒者连续选择共情者；邪恶玩家以未在场角色伪装。预演比较0、1、2与既有公开身份及信息是否冲突。' },
+  { id: 'tb-pressure', name: '灾祸 · 相同声明下的处决选择', script: 'tb', roles: ['empath', 'fortune', 'washerwoman', 'chef', 'undertaker', 'monk', 'soldier', 'poisoner', 'spy', 'imp'], spareDemon: false, description: '与“共情者与邪恶方伪装”使用相同角色、公开声明和能力信息，对比第三天处决不同座位后的结局。' },
+  { id: 'tb-drunk', name: '灾祸 · 酒鬼的重复信息', script: 'tb', roles: ['drunk', 'fortune', 'chef', 'washerwoman', 'monk', 'soldier', 'poisoner', 'imp'], spareDemon: true, description: '8人合法配置，1号酒鬼认为自己是共情者。公开身份只记录共情者；反复声称同类信息不会被当成多个独立来源。' },
+  { id: 'sv-vortox', name: '梦殒 · 假信息也可能暴露恶魔', script: 'sv', roles: ['dreamer', 'mathematician', 'clockmaker', 'oracle', 'flowergirl', 'towncrier', 'sage', 'witch', 'cerenovus', 'vortox'], spareDemon: true, description: '涡流在场，筑梦师必须得到两个错误角色。某些合法假信息吻合恶魔的博学者伪装，另一些会使其声明受到质疑；真假不等同于对哪方有利。' },
+  { id: 'sv-nodashii', name: '梦殒 · 诺达鲺邻座中毒', script: 'sv', roles: ['dreamer', 'mathematician', 'clockmaker', 'oracle', 'flowergirl', 'towncrier', 'sage', 'witch', 'cerenovus', 'nodashii'], spareDemon: false, description: '诺达鲺使最近镇民筑梦师中毒。允许真、假选项均参与比较；公共模型不会读取后台中毒标记来替玩家下结论。' },
+  { id: 'sv-free', name: '梦殒 · 哲学家与自由问答', script: 'sv', roles: ['dreamer', 'oracle', 'clockmaker', 'mathematician', 'seamstress', 'artist', 'philosopher', 'barber', 'sweetheart', 'witch', 'cerenovus', 'vortox'], spareDemon: true, description: '12人合法配置，哲学家获得艺术家能力，原艺术家因此醉酒；原样公开与自由问答同时存在，未能结构化的陈述明确列为覆盖缺口。' }
 ];
 function generate(def, options = {}) {
   const e = engine(), { api } = e;
@@ -70,17 +70,9 @@ function generate(def, options = {}) {
       emit('player_claimed', { speaker: p.id, claimedRole: r, audience: 'public' });
     }
     for (const c of api.delivered(e.state()).filter(c => c.aboutRound === s.round && s.players.find(p => p.id === c.speaker)?.alignment === 'good')) emit('information_claimed', { ...c, private: false, audience: 'public', sourceMessageSeq: c.seq });
-    const evilD = s.players.find(p => e.meta.roles[p.role][1] === 'd').id;
-    for (const from of ['p2', 'p3', 'p7'].filter(id => s.players.some(p => p.id === id && p.alignment === 'good'))) {
-      emit('relationship_recorded', { from, to: evilD, stance: def.trust ? 'trust' : 'suspect', note: '合成的明确公开态度' });
-      emit('relationship_recorded', { from, to: 'p1', stance: def.trust ? 'suspect' : 'trust', note: '合成的来源信任对照' });
-    }
     if (s.script === 'tb') {
       const liar = bad[0];
       emit('information_claimed', { speaker: liar.id, ability: 'investigator', aboutRound: 1, aboutPhase: 'night', targets: ['p5', 'p6'], role: 'poisoner', value: 'poisoner:p5:p6', text: '模拟编造：与其调查员声明一致，没有真实送达消息', audience: 'public' });
-      emit('relationship_recorded', { from: 'p2', to: 'p5', stance: 'suspect' });
-      emit('relationship_recorded', { from: evilD, to: 'p5', stance: 'suspect' });
-      emit('relationship_recorded', { from: 'p3', to: 'p5', stance: 'suspect' });
     }
     if (def.id === 'sv-free' && s.round === 1) {
       for (const id of ['p6', 'p7']) {
@@ -98,7 +90,7 @@ function generate(def, options = {}) {
     dawn(); discussionDay();
     if (options.tutorial && round <= 2) checkpoints['day' + round] = e.state();
     const s = e.state(), goodTarget = s.players.find(p => p.alive && ['chef', 'clockmaker'].includes(p.role)) || s.players.find(p => p.alive && p.alignment === 'good' && p.id !== 'p1' && !['barber', 'sweetheart'].includes(p.role)) || s.players.find(p => p.alive && p.alignment === 'good') || s.players.find(p => p.alive && e.meta.roles[p.role][1] !== 'd');
-    const target = round < 3 || def.trust ? goodTarget : s.players.find(p => p.alive && e.meta.roles[p.role][1] === 'd');
+    const target = round < 3 || def.spareDemon ? goodTarget : s.players.find(p => p.alive && e.meta.roles[p.role][1] === 'd');
     const actor = s.players.find(p => p.alive && p.id === 'p1') || s.players.find(p => p.alive);
     e.call('nominate', [actor.id, target.id]);
     for (let i = 0; i < 20 && e.run('!!S.currentVote'); i++) e.call('recordVote', [true]);

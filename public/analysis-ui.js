@@ -99,30 +99,6 @@ function renderClaimShortcuts(ability) {
   $('recordActualMessages').innerHTML = messages.map(c => `<button class="analysis-message-shortcut" data-actual-draft="${c.seq}">第${c.aboutRound}${c.aboutPhase === 'day' ? '天' : '夜'}：${esc(discussion.format(c, S.players))}</button>`).join('');
   $('recordActualMessages').querySelectorAll('[data-actual-draft]').forEach(b => b.onclick = () => fillClaimDraft(messages.find(c => c.seq === Number(b.dataset.actualDraft))));
 }
-function openSceneRelations() {
-  if (!S) return toast('请先建立对局');
-  $('sceneRelationsBody').innerHTML = `<div class="scene-relation-inputs"><label>谁<select id="relationFrom">${analysisPlayerOptions(S)}</select></label><label>态度<select id="relationStance"><option value="suspect">怀疑</option><option value="trust">支持 / 相信</option><option value="clear">撤回态度</option></select></label><label>对谁<select id="relationTo">${analysisPlayerOptions(S, S.players[1]?.id)}</select></label></div><details><summary>补充依据（可选）</summary><input id="relationNote" maxlength="500" placeholder="例如：公开说愿意跟随其投票"></details><button id="recordRelation" class="primary">记录关系</button><p id="sceneRelationStatus" role="status"></p><div id="sceneRelationList"></div>`;
-  $('recordRelation').onclick = () => saveDiscussionRecords(() => {
-    const from = $('relationFrom').value, to = $('relationTo').value, stance = $('relationStance').value;
-    if (from === to) throw Error('请选择两名不同的玩家');
-    if (!['trust', 'suspect', 'clear'].includes(stance)) throw Error('请选择态度');
-    event('relationship_recorded', { from, to, stance, note: $('relationNote').value.trim() });
-  }, 'sceneRelationStatus');
-  $('sceneRelationsBody').oninput = $('sceneRelationsBody').onchange = () => { $('sceneRelationStatus').textContent = ''; };
-  renderSceneRelationList();
-  $('sceneRelationsDialog').showModal();
-}
-function renderSceneRelationList() {
-  if (!$('sceneRelationList')) return;
-  const relations = discussion.project(S).relations;
-  $('sceneRelationList').innerHTML = '<h3>已记录的场面关系</h3>' + (relations.length ? relations.map(r => `<div class="scene-relation-row"><p><b>${analysisSeat(S, r.from)}</b> <span class="relation-${r.stance}">${r.stance === 'trust' ? '支持' : '怀疑'}</span> <b>${analysisSeat(S, r.to)}</b><small>第${r.round}轮${r.note ? ' · ' + esc(r.note) : ''}</small></p><button data-relation-edit="${esc(r.from)}:${esc(r.to)}">修改</button></div>`).join('') : '<p class="analysis-muted">尚未记录。只记录明确表达的态度即可。</p>');
-  $('sceneRelationList').querySelectorAll('[data-relation-edit]').forEach(b => b.onclick = () => {
-    const [from, to] = b.dataset.relationEdit.split(':'), r = relations.find(r => r.from === from && r.to === to);
-    $('relationFrom').value = from; $('relationTo').value = to; $('relationStance').value = r.stance; $('relationNote').value = r.note;
-    $('sceneRelationStatus').textContent = '';
-    $('sceneRelationsDialog').scrollTop = 0;
-  });
-}
 function renderClaimFields() {
   const claimed = $('recordRole').value;
   $('recordPhiloLabel').hidden = !['philosopher','cannibal'].includes(claimed);
@@ -195,7 +171,6 @@ async function saveDiscussionRecords(fn, statusId = 'recordStatus') {
   $('infoChoice')?.onchange?.();
   if (S.seq > before && $(statusId)) $(statusId).textContent = '已保存';
   refreshPlayerClaimSummary();
-  renderSceneRelationList();
 }
 
 function currentAnalysisPreview() {
@@ -259,7 +234,6 @@ function refreshDiscussionAnalysis() {
   if(S&&(isAsylum()||isV5()||scriptId()==='sword')){$('compareNightInformation')?.remove();if($('analysisDialog')?.open)$('analysisDialog').close();if(historyPlayerId)refreshPlayerClaimSummary();return;}
   if ($('analysisDialog')?.open && analysisSource === 'live') $('analysisFreshness').hidden = false;
   if (historyPlayerId) refreshPlayerClaimSummary();
-  if ($('sceneRelationsDialog')?.open) renderSceneRelationList();
   if (S?.phase === 'night' && taskList()[0]?.p && discussion.infoRoles.includes(taskList()[0].r) && !$('compareNightInformation')) {
     const button = document.createElement('button'); button.id = 'compareNightInformation'; button.textContent = '控场辅助 · 检查信息冲突'; button.onclick = () => { analysisSource = 'live'; analysisCutoff = Infinity; openAnalysis('preview'); };
     $('resolve')?.insertAdjacentElement('afterend', button);
@@ -274,5 +248,3 @@ $('analysisTime').oninput = () => { const es = discussion.eventsAt(analysisState
 $('analysisRefresh').onclick = renderAnalysisShell;
 $('analysisExport').onclick = () => { const state = analysisState(), analysis = publicLogic.analyse(state, { cutoff: analysisCutoff, viewer: analysisViewer }); downloadAnalysisJson({ source: analysisSource, analysis }, 'clocktower-public-conflicts.json'); };
 document.querySelectorAll('[data-analysis-tab]').forEach(b => b.onclick = () => { analysisTab = b.dataset.analysisTab; analysisPreviewEpoch++; if (analysisTab !== 'overview') analysisCutoff = Infinity; renderAnalysisShell(); });
-$('sceneRelationsOpen').onclick = openSceneRelations;
-$('sceneRelationsClose').onclick = () => $('sceneRelationsDialog').close();

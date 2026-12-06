@@ -86,18 +86,11 @@ body{background:radial-gradient(ellipse at 35% 20%,#233039 0,#121922 50%,#0d1119
 #playerClaimForm .claim-role-only{display:block;margin:-5px 0 16px;padding:4px 9px;font-size:12px;background:transparent;color:#c9b180}
 #playerClaimForm .analysis-inline{gap:12px}#playerClaimForm .analysis-inline label{margin-top:3px}
 #playerClaimForm details{font-size:12px;margin:8px 0;padding:10px 0}#playerClaimForm textarea{min-height:72px;resize:vertical}
-#recordInfo{width:100%;margin:8px 0 2px}#recordStatus,#sceneRelationStatus{color:#a5d5bd;font-size:12px;min-height:18px;margin:3px 0 12px}
+#recordInfo{width:100%;margin:8px 0 2px}#recordStatus{color:#a5d5bd;font-size:12px;min-height:18px;margin:3px 0 12px}
 #playerClaimSummary h3{font-size:13px;color:#b2c4d4;margin:12px 0 8px}#playerClaimSummary p{padding:10px 12px;background:#111d29;border:1px solid #304253;border-radius:8px;font-size:12px}
 #playerClaimSummary small{display:block;font-size:10px;letter-spacing:0;color:#a9b3be;margin-bottom:4px}#playerClaimSummary span{display:block;white-space:pre-wrap;color:#c5d3df}
 #claimActualShortcuts summary,#playerPastRecords>summary{font-size:12px;color:#a8baca;font-weight:500}#claimActualShortcuts[hidden]{display:none}#playerPastRecords{margin-top:8px}
 #playerPastRecords .history-identity{margin:14px 0}#playerPastRecords #historyTimeline{max-height:440px;margin-top:14px}
-#sceneRelationsDialog{width:620px;max-width:calc(100vw - 24px);max-height:90vh;overflow:auto;padding:22px;background:linear-gradient(145deg,#1d2936,#131d29)}
-.scene-relation-inputs{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:14px;margin:18px 0 6px}.scene-relation-inputs label{min-width:0;font-size:12px;color:#aabecd}.scene-relation-inputs select{display:block;width:100%;font-size:14px;margin-top:6px}
-#sceneRelationsBody details{font-size:12px}#sceneRelationsBody input{display:block;width:100%;margin-top:10px}#sceneRelationsBody details summary{font-size:12px;font-weight:400;color:#a8baca}
-#recordRelation{margin-top:12px}#sceneRelationList{border-top:1px solid #3a4b5c;padding-top:16px}#sceneRelationList h3{font-size:14px}
-.scene-relation-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #2d3e4e}.scene-relation-row p{margin:0;flex:1;color:#d0dce7;font-size:14px}.scene-relation-row small{display:block;font-size:10px;letter-spacing:0;color:#8ca2b7}.scene-relation-row button{font-size:11px;padding:4px 8px;background:transparent}
-.relation-trust{color:#8fcbb4;margin:0 8px}.relation-suspect{color:#e3a09c;margin:0 8px}
-@media(max-width:600px){.scene-relation-inputs{gap:8px}#sceneRelationsDialog{padding:16px}#sceneRelationsTitle{font-size:21px}}
 .conflict-card{padding:18px 20px;border:1px solid #806652;border-left:4px solid #d1a469;border-radius:10px;background:#1a2734;margin:16px 0}.conflict-incompatible{border-left-color:#df8c88}.conflict-unknown{border-left-color:#829eb3}
 .conflict-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.conflict-heading h3{font-size:16px;line-height:1.6;color:#e1d1ac;margin:0}.conflict-heading>span{font-size:11px;color:#b9cbd9;white-space:nowrap}
 .conflict-card ol{margin:12px 0;padding-left:23px}.conflict-card li{font-size:13px;color:#d3dce4;margin:10px 0;white-space:pre-wrap}.conflict-card li small{font-size:10px;letter-spacing:0;color:#8da2b6;margin-left:9px}.conflict-card>p{font-size:12px;line-height:1.8}
