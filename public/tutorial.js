@@ -19,7 +19,7 @@
       const lesson = LESSONS.find(x => x[0] === id); if (!lesson) return;
       harvest();
       $('tutorialTitle').textContent = lesson[1]; $('tutorialLoading').hidden = false; $('tutorialFrame').hidden = false;
-      $('tutorialFrame').src = '/?tutorial=1&lesson=' + encodeURIComponent(id);
+      $('tutorialFrame').src = (location.pathname === '/host' ? '/host' : '/') + '?tutorial=1&lesson=' + encodeURIComponent(id);
       $('tutorialFrame').onload = () => { $('tutorialLoading').hidden = true; };
     };
     entry.onclick = () => { dialog.showModal(); start('quick'); };

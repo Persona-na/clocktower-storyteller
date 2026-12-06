@@ -1,0 +1,21 @@
+[Unit]
+Description=Clocktower storyteller and player web service
+After=network.target
+
+[Service]
+User=clocktower
+Group=clocktower
+WorkingDirectory=/opt/clocktower/current
+EnvironmentFile=/etc/clocktower.env
+Environment=GAME_DB_FILE=/var/lib/clocktower/game.sqlite
+ExecStart=/opt/clocktower/bin/node /opt/clocktower/current/server.js
+StateDirectory=clocktower
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

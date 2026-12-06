@@ -1,0 +1,114 @@
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const digest = value => crypto.createHash('sha256').update(value).digest('hex');
+const token = () => crypto.randomBytes(32).toString('base64url');
+const reject = (status, message) => { throw Object.assign(new Error(message), {status}); };
+
+function cloudGateway(db, secret) {
+  if (secret.length < 32) throw Error('云端管理密钥过短');
+  const adminSession = crypto.createHmac('sha256', secret).update('storyteller-session-v1').digest('hex');
+  db.exec(`CREATE TABLE IF NOT EXISTS seats_cloud (
+    game INTEGER, seat INTEGER, invite TEXT UNIQUE, session TEXT UNIQUE, card TEXT,
+    PRIMARY KEY(game,seat));
+    CREATE TABLE IF NOT EXISTS mail_cloud (
+    id INTEGER PRIMARY KEY, game INTEGER, seat INTEGER, sender TEXT, content TEXT);
+  `);
+  function current() {
+    const row = db.prepare("SELECT state FROM games WHERE id='local'").get();
+    return row ? JSON.parse(row.state) : null;
+  }
+  return async function gateway(req,res) {
+    const route = new URL(req.url,'http://localhost').pathname;
+    const post = req.method === 'POST';
+    if (post && req.headers.origin && req.headers.origin !== 'https://' + req.headers.host)
+      reject(403,'请求来源不符');
+    const cookie = Object.fromEntries((req.headers.cookie || '').split(/; */).map(c => c.split('=')));
+    const admin = cookie.ct_admin === adminSession;
+    const setCookie = (name,value) => res.setHeader('Set-Cookie',name+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    if (route.startsWith('/api/') || ['/', '/host','/player','/index.html'].includes(route)) res.setHeader('Cache-Control','no-store');
+    function json(data) {
+      res.setHeader('Content-Type','application/json; charset=utf-8');
+      res.end(JSON.stringify(data));
+      return true;
+    }
+    async function input() {
+      if (!req.headers['content-type']?.startsWith('application/json')) reject(415,'需要 JSON');
+      let size=0, chunks=[];
+      for await (const chunk of req) {
+        size+=chunk.length;
+        if (size>24000) reject(413,'内容太长');
+        chunks.push(chunk);
+      }
+      return JSON.parse(Buffer.concat(chunks).toString());
+    }
+    if (route==='/api/login' && post) {
+      const {key}=await input();
+      if (typeof key!=='string'||digest(key)!==digest(secret)) reject(403,'登录口令不正确');
+      setCookie('ct_admin',adminSession);
+      return json({ok:true});
+    }
+    if (route==='/api/join' && post) {
+      const {invite}=await input();
+      const game=current()?.startedSeq;
+      const session=token();
+      const changed=db.prepare('UPDATE seats_cloud SET invite=NULL,session=? WHERE game=? AND invite=?')
+        .run(digest(session),game??-1,digest(String(invite)));
+      if (!changed.changes) reject(403,'邀请已使用或已失效，请联系说书人');
+      setCookie('ct_player',session);
+      return json({ok:true});
+    }
+    if (route==='/api/player' || route==='/api/room') {
+      if(route==='/api/room'&&!admin) reject(403,'需要说书人登录');
+      const body=post?await input():{};
+      if(!post && req.method!=='GET') reject(405,'请求方式不支持');
+      const state=current();
+      if(!state) reject(409,'请先创建对局');
+      const game=state.startedSeq;
+      let seat;
+      if(route==='/api/player') {
+        const binding=db.prepare('SELECT seat FROM seats_cloud WHERE game=? AND session=?').get(game,digest(cookie.ct_player||''));
+        if(!binding) reject(403,'请使用本局的座位邀请链接');
+        seat=binding.seat;
+      } else {
+        if(post && body.game!==game) reject(409,'对局已切换，请重新打开面板');
+        seat=Number(post?body.seat:new URL(req.url,'http://localhost').searchParams.get('seat'));
+      }
+      if(!state.players.some(p=>p.seat===seat)) reject(400,'无效座位');
+      if(post && route==='/api/room' && body.action==='invite') {
+        const invite=token();
+        db.prepare('INSERT INTO seats_cloud(game,seat,invite) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET invite=excluded.invite,session=NULL').run(game,seat,digest(invite));
+        return json({invite});
+      }
+      if(post && route==='/api/room' && body.action==='card') {
+        const {name,rule,portrait}=body;
+        if(typeof name!=='string'||typeof rule!=='string'||!name||!rule) reject(400,'身份卡信息不完整');
+        const art=typeof portrait==='string' && /^portraits\/[a-z0-9_/-]+\.png$/i.test(portrait)?portrait:null;
+        const small=art?.replace('portraits/','seat-art/').replace(/\.png$/,'.webp');
+        const card=JSON.stringify({name,rule,portrait:small && fs.existsSync(path.join(__dirname,'public',small))?small:art});
+        db.prepare('INSERT INTO seats_cloud(game,seat,card) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET card=excluded.card').run(game,seat,card);
+        return json({ok:true});
+      }
+      if(post) {
+        if(body.action!=='message'||typeof body.text!=='string'||!body.text.trim()||body.text.length>2000) reject(400,'请输入 1–2000 字的消息');
+        db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,route==='/api/room'?'说书人':'玩家',body.text.trim());
+        return json({ok:true});
+      }
+      const binding=db.prepare('SELECT card FROM seats_cloud WHERE game=? AND seat=?').get(game,seat);
+      const messages=db.prepare('SELECT sender,content FROM (SELECT id,sender,content FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
+      return json({seat,round:state.round,phase:state.phase,card:JSON.parse(binding?.card||'null'),messages});
+    }
+    if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
+    if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {
+      res.setHeader('Content-Type','text/html; charset=utf-8');
+      res.end(fs.readFileSync(path.join(__dirname,'public/cloud-entry.html')));
+      return true;
+    }
+    if(route==='/host' && admin) req.url='/index.html';
+    return false;
+  };
+}
+module.exports={cloudGateway};

@@ -1,0 +1,5 @@
+[Unit]
+Description=Renew Clocktower HTTPS certificate
+[Service]
+Type=oneshot
+ExecStart=/opt/clocktower/acme/bin/certbot renew --cert-name clocktower --quiet --deploy-hook "/usr/bin/systemctl reload nginx"
