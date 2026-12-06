@@ -39,7 +39,7 @@ function asylumNightPanel(t){
  if(t.r==='lunatic_setup'){lunaticSetupPanel(t);return;}
  const internal=['innkeeper','as_pixie_gain','as_pixie_anchor','xaan','martyra','pukka_delayed','as_doll','imp'].includes(t.r),need=asylumTargets(t.r);
  const hint=asylumAttackHint(t)||{xaan:'不唤醒限。确认后按初始外来者人数启用本夜及白天的镇民中毒；死亡和醉毒会影响生效。',martyra:'无需收取选择。检查处决触发；实际死亡后使邪恶角色醉酒。',as_pixie_gain:'仅供说书人：裁定目标死亡之前是否充分疯狂。获得能力不主动通知玩家。',as_pixie_anchor:'提供了不在场的角色信息。选择模拟绑定的玩家；其死亡时可模拟小精灵获得能力。仅供说书人，不告知此编号。',as_doll:'向恶魔说明玩偶能力触发，由恶魔选择一名玩家成为玩偶。阵营保持不变。下拉框仅供说书人核对所见身份。',pukka_delayed:'驱魔只阻止普卡醒来选择。本步骤不唤醒玩家，只结算之前的中毒目标。',notice:t.pending?.text}[t.r]||ROLE_INFO[t.r]?.hint||'只向对应玩家发送下方消息，确认后记录。';
- $('panel').innerHTML=`<small>飞越疯人院Ⅱ · ${S.phase==='day'?'即时裁定':'夜间 SOP'} · 待处理 ${asylumTaskList().length} 步</small><h2>${esc(asylumTaskHeading(t))}</h2><p>${esc(hint)}</p>${t.p&&R[t.r]&&asylumUnreliable(t.p,t.r)?'<div class="notice">当前无有效该能力或醉毒：按所见身份进行表面行动，信息选项允许失真。</div>':''}${need?`<label>${t.r==='pukka'||(t.r==='lunatic_attack'&&t.p?.lunaticStory?.form==='pukka')?'投毒目标座位号':'目标座位号'}<input id="seatInput" placeholder="${need===2?'例如 2,5':'例如 3'}" value="${targets.map(id=>S.players.find(p=>p.id===id)?.seat).join(',')}"></label>`:''}<div id="informationChoices"></div><label>仅说书人备注<textarea id="note"></textarea></label><button id="resolve" class="primary">确认执行并记录</button><ol>${asylumTaskList().map(q=>`<li>${esc(asylumTaskHeading(q))}</li>`).join('')}</ol>`;
+ $('panel').innerHTML=`<small>飞越疯人院Ⅱ · ${S.phase==='day'?'即时裁定':'夜间 SOP'} · 待处理 ${asylumTaskList().length} 步</small><h2>${esc(asylumTaskHeading(t))}</h2><p>${esc(hint)}</p>${t.p&&R[t.r]&&asylumUnreliable(t.p,t.r)?'<div class="notice">当前无有效该能力或醉毒：按所见身份进行表面行动，信息选项允许失真。</div>':''}${need?`<label>${t.r==='pukka'||(t.r==='lunatic_attack'&&t.p?.lunaticStory?.form==='pukka')?'投毒目标座位号':'目标座位号'}<input id="seatInput" placeholder="${need===2?'例如 2,5':'例如 3'}" value="${targets.map(id=>S.players.find(p=>p.id===id)?.seat).join(',')}"></label>`:''}<div id="informationChoices"></div><button id="resolve" class="primary">确认执行并记录</button><ol>${asylumTaskList().map(q=>`<li>${esc(asylumTaskHeading(q))}</li>`).join('')}</ol>`;
  const getIds=()=>need?parseSeats($('seatInput').value,S.players,need,t.p):[];
  const update=()=>{try{
   const ids=getIds();asylumValidateTargets(t,ids);targets=ids;const choices=asylumInformationOptions(t,ids);
@@ -49,7 +49,7 @@ function asylumNightPanel(t){
   $('resolve').disabled=false;
  }catch(e){$('informationChoices').innerHTML=`<p class="notice">${esc(e.message)}</p>`;$('resolve').disabled=true;}};
  if(need)$('seatInput').oninput=update;update();
- $('resolve').onclick=()=>act(()=>{const ids=getIds(),choice=asylumInformationOptions(t,ids).find(c=>c.value===$('infoChoice')?.value);asylumResolveNight(t,ids,choice,$('note').value.trim());});
+ $('resolve').onclick=()=>act(()=>{const ids=getIds(),choice=asylumInformationOptions(t,ids).find(c=>c.value===$('infoChoice')?.value);asylumResolveNight(t,ids,choice);});
 }
 function asylumDayGuidance(){
  const lines=['游歌者和杂耍艺人的公开宣称可由任何存活玩家提出；系统按真实能力结算。','送报童：私下提供新闻时记录客观真伪，公开宣读后才会加入下一夜。','小精灵：关注其疯狂表现；目标死亡时会提示裁定，不公开其继承。'];

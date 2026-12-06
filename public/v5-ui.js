@@ -2,7 +2,7 @@ function v5RoleOptions(roles=scriptRoles()){return roles.map(r=>'<option value="
 function v5NightPanel(t){
  const n=v5Targets(t.r),optional=['philosopher','huntsman','v5_barber'].includes(t.r);
  const hint=SCRIPTS.hengxing.playerRules?.[t.r]?.text||(t.r==='v5_cannibal'?'由说书人决定中毒食人族要模拟的镇民能力。此选项仅用于安排表面行动。':t.r==='v5_host_setup'?'选择一名存活玩家作为宿主，本夜只选宿主。':PLAYER_RULES.roles[t.r]?.text||(t.r==='v5_lunatic_pick'?'收取疯子的模拟选择，系统会另行提示告知真恶魔。':t.r==='v5_barber'?'恶魔可以跳过，或选择两名玩家交换角色。':'按当前步骤私下传达信息。'));
- $('panel').innerHTML='<small>夜间 SOP</small><h2>'+esc(v5Heading(t))+'</h2><p>'+esc(hint)+'</p>'+(poison(t.p)?'<p class="notice">此玩家当前醉酒或中毒。</p>':'')+(n?'<label>目标座位<input id="seatInput" inputmode="numeric" value="'+targets.map(id=>v5Player(id)?.seat).join(',')+'" placeholder="'+(n===2?'例如 2,5':'例如 3')+'"></label>':'')+(t.r==='v5_lunatic_start'?'<label>发给疯子的模拟消息<textarea id="v5Fake" placeholder="按其自认恶魔编写"></textarea></label><p>自认角色：'+esc(R[t.p.shown][0])+'。</p>':'')+(t.r==='general'?'<label>判断依据（仅说书人可见，可留空）<textarea id="v5Reason"></textarea></label>':'')+'<div id="v5Options"></div><pre id="v5Preview"></pre><button id="v5Copy" type="button" hidden>复制给该玩家</button><button id="resolve" class="primary">确认并记录</button>'+(optional?'<button id="v5Pass">今晚跳过</button>':'')+'<ol>'+v5TaskList().map(x=>'<li>'+esc(v5Heading(x))+'</li>').join('')+'</ol>';
+ $('panel').innerHTML='<small>夜间 SOP</small><h2>'+esc(v5Heading(t))+'</h2><p>'+esc(hint)+'</p>'+(poison(t.p)?'<p class="notice">此玩家当前醉酒或中毒。</p>':'')+(n?'<label>目标座位<input id="seatInput" inputmode="numeric" value="'+targets.map(id=>v5Player(id)?.seat).join(',')+'" placeholder="'+(n===2?'例如 2,5':'例如 3')+'"></label>':'')+(t.r==='v5_lunatic_start'?'<label>发给疯子的模拟消息<textarea id="v5Fake" placeholder="按其自认恶魔编写"></textarea></label><p>自认角色：'+esc(R[t.p.shown][0])+'。</p>':'')+'<div id="v5Options"></div><pre id="v5Preview"></pre><button id="v5Copy" type="button" hidden>复制给该玩家</button><button id="resolve" class="primary">确认并记录</button>'+(optional?'<button id="v5Pass">今晚跳过</button>':'')+'<ol>'+v5TaskList().map(x=>'<li>'+esc(v5Heading(x))+'</li>').join('')+'</ol>';
  const ids=()=>n?parseSeats($('seatInput').value,S.players,n,t.p):[];
  const refresh=()=>{
   let choices=[],error='';
@@ -18,7 +18,7 @@ function v5NightPanel(t){
   preview();
  };
  if(n)$('seatInput').oninput=refresh;
- $('resolve').onclick=()=>act(()=>v5Resolve(t,ids(),$('v5Choice')?.value,false,(t.r==='general'?$('v5Reason'):$('v5Fake'))?.value||''));
+ $('resolve').onclick=()=>act(()=>v5Resolve(t,ids(),$('v5Choice')?.value,false,$('v5Fake')?.value||''));
  $('v5Copy').onclick=()=>asylumCopy($('v5Preview').textContent);
  if(optional)$('v5Pass').onclick=()=>act(()=>v5Resolve(t,[],undefined,true));
  refresh();

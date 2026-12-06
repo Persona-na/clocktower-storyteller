@@ -23,7 +23,7 @@ function spyGrimoireText(){
 function extraNightPanel(t){
  if(['notice','klutz'].includes(t.r)){svNightPanel(t);return;}
  const need=extraTargets(t.r),meal=t.r==='cannibal_meal';
- $('panel').innerHTML=`<small>${esc(SCRIPTS[scriptId()].name)} · ${S.phase==='day'?'即时裁定':'夜间 SOP'}</small><h2>${esc(extraTaskHeading(t))}</h2><p>${meal?`${name(t.pending.food.id)}死于处决，真实身份为${R[t.pending.food.role][0]}。选择如何结算继承；不要将此裁定告知食人族。`:esc(ROLE_INFO[t.r]?.hint||'只向对应玩家分发消息。')}</p>${!meal&&t.p&&extraUnreliable(t.p)?'<div class="notice">此信息可能失真。选项已按实际能力和醉毒状态筛选。</div>':''}${need?`<label>目标座位号<input id="seatInput" inputmode="numeric" placeholder="${need===2?'例如 2,5':'例如 3'}" value="${targets.map(id=>S.players.find(p=>p.id===id)?.seat).join(',')}"></label><button id="applySeats">更新目标与选项</button>`:''}<div id="informationChoices"></div><label>裁定备注（仅说书人）<textarea id="note"></textarea></label><button class="primary" id="resolve">确认执行并记录</button><ol>${taskList().map(q=>`<li>${esc(extraTaskHeading(q))}</li>`).join('')}</ol>`;
+ $('panel').innerHTML=`<small>${esc(SCRIPTS[scriptId()].name)} · ${S.phase==='day'?'即时裁定':'夜间 SOP'}</small><h2>${esc(extraTaskHeading(t))}</h2><p>${meal?`${name(t.pending.food.id)}死于处决，真实身份为${R[t.pending.food.role][0]}。选择如何结算继承；不要将此裁定告知食人族。`:esc(ROLE_INFO[t.r]?.hint||'只向对应玩家分发消息。')}</p>${!meal&&t.p&&extraUnreliable(t.p)?'<div class="notice">此信息可能失真。选项已按实际能力和醉毒状态筛选。</div>':''}${need?`<label>目标座位号<input id="seatInput" inputmode="numeric" placeholder="${need===2?'例如 2,5':'例如 3'}" value="${targets.map(id=>S.players.find(p=>p.id===id)?.seat).join(',')}"></label><button id="applySeats">更新目标与选项</button>`:''}<div id="informationChoices"></div><button class="primary" id="resolve">确认执行并记录</button><ol>${taskList().map(q=>`<li>${esc(extraTaskHeading(q))}</li>`).join('')}</ol>`;
  const update=()=>{try{
   const ids=need?parseSeats($('seatInput').value,S.players,need,t.p):[];validateExtraTargets(t,ids);targets=ids;
   const choices=extraInformationOptions(t,ids);
@@ -33,7 +33,7 @@ function extraNightPanel(t){
   }
  }catch(e){$('informationChoices').innerHTML=`<p class="notice">${esc(e.message)}</p>`;}};
  if(need){$('seatInput').oninput=update;$('applySeats').onclick=update;}update();
- $('resolve').onclick=()=>act(()=>{const ids=need?parseSeats($('seatInput').value,S.players,need,t.p):[],choice=extraInformationOptions(t,ids).find(c=>c.value===$('infoChoice')?.value);extraResolveNight(t,ids,choice,$('note').value.trim());});
+ $('resolve').onclick=()=>act(()=>{const ids=need?parseSeats($('seatInput').value,S.players,need,t.p):[],choice=extraInformationOptions(t,ids).find(c=>c.value===$('infoChoice')?.value);extraResolveNight(t,ids,choice);});
 }
 function extraDayPanel(){
  const pending=(S.pending||[]).find(q=>['notice','cannibal_meal'].includes(q.kind));
