@@ -2,6 +2,14 @@ const {randomBytes} = require('node:crypto');
 const {eligibleScripts} = require('./cloud-delivery');
 const fail = (message,status=409) => {throw Object.assign(Error(message),{status});};
 
+const characters=new Intl.Segmenter('zh',{granularity:'grapheme'});
+function validateNickname(value){
+  if(typeof value!=='string'||/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(value))fail('昵称含有无效字符',400);
+  const name=value.trim().normalize('NFC');
+  if([...characters.segment(name)].length>6)fail('昵称最多 6 个字符',400);
+  return name;
+}
+
 function singleTable(db) {
   db.exec('CREATE TABLE IF NOT EXISTS lobby_cloud (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS game_room_cloud (game INTEGER PRIMARY KEY, invite TEXT NOT NULL, version INTEGER NOT NULL)');
@@ -34,8 +42,8 @@ function singleTable(db) {
       if(game){
         const previous=db.prepare('SELECT invite,version FROM game_room_cloud WHERE game=?').get(game.id);
         if(previous){room.invite=previous.invite;room.version=previous.version;}
-        const seats=db.prepare('SELECT session FROM seats_cloud WHERE game=? AND session IS NOT NULL ORDER BY seat').all(game.id);
-        room.members=seats.map(({session})=>({session,ready:false}));
+        const seats=db.prepare('SELECT session,nickname FROM seats_cloud WHERE game=? AND session IS NOT NULL ORDER BY seat').all(game.id);
+        room.members=seats.map(({session,nickname})=>({session,nickname,ready:false}));
         releaseSeats(game.id);
       }
       save(room);return room;
@@ -43,7 +51,7 @@ function singleTable(db) {
   }
   function view(room,session,admin=false) {
     if(!room) return {waiting:false};
-    const members=room.members.map((m,i)=>({seat:i+1,ready:m.ready}));
+    const members=room.members.map((m,i)=>({seat:i+1,nickname:m.nickname||'',ready:m.ready}));
     const seat=room.members.findIndex(m=>m.session===session)+1;
     return {waiting:true,version:room.version,members,seat,scripts:eligibleScripts(members.length),...(admin?{invite:room.invite}:{})};
   }
@@ -63,9 +71,14 @@ function singleTable(db) {
   function edit(body,session,admin) {
     const room=read();
     if(!room) fail('候场已经结束');
-    if(body.action==='ready') {
+    if(body.action==='ready'||body.action==='nickname') {
       const member=room.members.find(m=>m.session===session);
       if(!member) fail('请使用房间链接加入',403);
+      if(body.action==='nickname'){
+        const nickname=validateNickname(body.nickname);
+        if((member.nickname||'')!==nickname){member.nickname=nickname;save(room);}
+        return view(room,session);
+      }
       if(typeof body.ready!=='boolean') fail('准备状态无效',400);
       if(member.ready!==body.ready){member.ready=body.ready;save(room);}
     } else {
@@ -87,8 +100,8 @@ function singleTable(db) {
     if(!eligibleScripts(n).includes(state.script)||room.members.some(m=>!m.ready)||state.players.length!==n||
        !room.members.every((_,i)=>state.players.some(p=>p.seat===i+1))) fail('请确认人数、剧本和全员准备状态');
     db.prepare('INSERT INTO game_room_cloud(game,invite,version) VALUES(?,?,?)').run(state.startedSeq,room.invite,room.version);
-    const bind=db.prepare('INSERT INTO seats_cloud(game,seat,session) VALUES(?,?,?)');
-    room.members.forEach((m,i)=>bind.run(state.startedSeq,i+1,m.session));
+    const bind=db.prepare('INSERT INTO seats_cloud(game,seat,session,nickname) VALUES(?,?,?,?)');
+    room.members.forEach((m,i)=>bind.run(state.startedSeq,i+1,m.session,m.nickname||''));
     db.exec('DELETE FROM lobby_cloud WHERE id=1');
   }
   function dissolve(ticket){
@@ -117,4 +130,4 @@ function singleTable(db) {
   }
   return {host,read,view,join,edit,start,dissolve};
 }
-module.exports={singleTable};
+module.exports={singleTable,validateNickname};

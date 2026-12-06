@@ -29,6 +29,40 @@
     await refresh();
   },'nightChoices','nightStatus');
   let lastPublic,lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
+  let seatKey='',ownName='',lastSeats='',draft=false,saving=false;
+  const nickname=el('nickname');
+  nickname.oninput=()=>{draft=true;el('renameStatus').textContent='';};
+  function drawTable(data){
+    const key=JSON.stringify([data.seat,data.members]);
+    const mine=data.members.find(m=>m.seat===data.seat);
+    if(!mine)return;
+    seatKey=data.waiting?'waiting':data.game;
+    ownName=mine.nickname||'';
+    if(!draft&&!saving)nickname.value=ownName;
+    el('publicTable').hidden=false;
+    if(lastSeats===key)return;
+    lastSeats=key;
+    el('publicSeats').replaceChildren(...data.members.map(({seat,nickname},i)=>{
+      const node=document.createElement('li'),number=document.createElement('b'),label=document.createElement('span');
+      const angle=i*2*Math.PI/data.members.length;
+      node.style.left=(50+40*Math.sin(angle))+'%';node.style.top=(50-40*Math.cos(angle))+'%';
+      number.textContent=seat;label.textContent=nickname||'';
+      if(seat===data.seat){node.className='my-place';number.textContent+='·我';}
+      node.setAttribute('aria-label',seat+'号 '+(nickname||'')+(seat===data.seat?'（我）':''));
+      node.append(number,label);return node;
+    }));
+  }
+  el('rename').onsubmit=async e=>{
+    e.preventDefault();if(saving)return;
+    const value=nickname.value.trim(),waiting=seatKey==='waiting';
+    saving=true;e.submitter.disabled=true;
+    try{
+      await roomRequest(waiting?'/api/lobby':'/api/player',{action:'nickname',nickname:value,...(waiting?{}:{game:seatKey})});
+      if(nickname.value.trim()===value){draft=false;nickname.value=value;}
+      el('renameStatus').textContent='昵称已保存';await refresh();
+    }catch(err){el('renameStatus').textContent=err.message;}
+    finally{saving=false;e.submitter.disabled=false;}
+  };
   const dialog=el('scriptBoard'),openBoard=el('openBoard');
   openBoard.onclick=()=>dialog.showModal();
   el('closeBoard').onclick=()=>dialog.close();
@@ -66,7 +100,7 @@
     catch(err){status(err.message);}finally{sending=false;el('toggleReady').disabled=false;}
   };
   function showWaiting(data){
-    hideBoard();
+    hideBoard();drawTable(data);
     ready=data.members[data.seat-1].ready;
     el('waiting').hidden=false;el('seat').hidden=el('chat').hidden=true;
     el('heading').textContent='候场圆桌';el('mySeat').textContent='你是 '+data.seat+' 号';
@@ -82,7 +116,7 @@
       const data=await roomRequest('/api/player');
       if(data.waiting){if(!sending)showWaiting(data);delay=2000;game=undefined;if(manual)status('已刷新');return;}
       if(game!==data.game){hideBoard();el('message').value='';game=data.game;}
-      el('waiting').hidden=true;
+      drawTable(data);el('waiting').hidden=true;
       el('heading').textContent=data.seat+' 号座位';
       el('identity').textContent=data.card?.name||'等待说书人分发身份';
       el('rule').textContent=data.card?.rule||'';
@@ -113,7 +147,7 @@
       if(mail!==lastMail){lastMail=mail;showRoomMail(el('mail'),data.messages.filter(m=>m.sender!=='公开播报'));}el('seat').hidden=el('chat').hidden=false;status(manual?'已刷新':'');
     }catch(err){
       status(err.message);
-      if([403,409].includes(err.status)){hideBoard();el('waiting').hidden=el('seat').hidden=el('chat').hidden=true;el('heading').textContent='当前未入座';delay=0;return;}
+      if([403,409].includes(err.status)){hideBoard();el('publicTable').hidden=true;el('waiting').hidden=el('seat').hidden=el('chat').hidden=true;el('heading').textContent='当前未入座';delay=0;return;}
     }finally{loading=false;refreshButton.disabled=false;if(delay)timer=setTimeout(refresh,delay);}
 
   }

@@ -1,4 +1,5 @@
 const {openingCard,publicBoard,publicBoardGuide,publicEvents}=require('./cloud-delivery');
+const {validateNickname}=require('./lobby');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -16,6 +17,8 @@ function cloudGateway(db, secret, lobby, actions) {
     CREATE TABLE IF NOT EXISTS mail_cloud (
     id INTEGER PRIMARY KEY, game INTEGER, seat INTEGER, sender TEXT, content TEXT);
   `);
+  if(!db.prepare('PRAGMA table_info(seats_cloud)').all().some(column=>column.name==='nickname'))
+    db.exec("ALTER TABLE seats_cloud ADD COLUMN nickname TEXT NOT NULL DEFAULT ''");
   function current() {
     const row = db.prepare("SELECT state FROM games WHERE id='local'").get();
     return row ? JSON.parse(row.state) : null;
@@ -122,6 +125,12 @@ function cloudGateway(db, secret, lobby, actions) {
         seat=Number(post?body.seat:new URL(req.url,'http://localhost').searchParams.get('seat'));
       }
       if(!state.players.some(p=>p.seat===seat)) reject(400,'无效座位');
+      if(post && route==='/api/player' && body.action==='nickname'){
+        if(body.game!==game)reject(409,'对局已切换，请刷新');
+        const nickname=validateNickname(body.nickname);
+        db.prepare('UPDATE seats_cloud SET nickname=? WHERE game=? AND seat=?').run(nickname,game,seat);
+        return json({nickname});
+      }
       if(post && route==='/api/room' && body.action==='invite') {
         const invite=token();
         db.prepare('INSERT INTO seats_cloud(game,seat,invite) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET invite=excluded.invite,session=NULL').run(game,seat,digest(invite));
@@ -159,7 +168,9 @@ function cloudGateway(db, secret, lobby, actions) {
           nominationStatus=v.debating?target+'号正在辩护，暂缓新提名':'正在对'+target+'号投票';
         }else nominationStatus=state.nominationRound===state.round||state.nominations?.length?'提名已开放':'自由讨论，提名尚未开放';
       }
-      return json({nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!nightSubmitted||f.kind!=='night')&&f.id!=='artist_question').map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
+      const names=new Map(db.prepare('SELECT seat,nickname FROM seats_cloud WHERE game=?').all(game).map(row=>[row.seat,row.nickname]));
+      const members=state.players.map(({seat})=>({seat,nickname:names.get(seat)||''})).sort((a,b)=>a.seat-b.seat);
+      return json({members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!nightSubmitted||f.kind!=='night')&&f.id!=='artist_question').map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {
