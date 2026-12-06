@@ -7,7 +7,7 @@ const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const token = () => crypto.randomBytes(32).toString('base64url');
 const reject = (status, message) => { throw Object.assign(new Error(message), {status}); };
 
-function cloudGateway(db, secret, lobby) {
+function cloudGateway(db, secret, lobby, actions) {
   if (secret.length < 32) throw Error('云端管理密钥过短');
   const adminSession = crypto.createHmac('sha256', secret).update('storyteller-session-v1').digest('hex');
   db.exec(`CREATE TABLE IF NOT EXISTS seats_cloud (
@@ -41,7 +41,7 @@ function cloudGateway(db, secret, lobby) {
       let size=0, chunks=[];
       for await (const chunk of req) {
         size+=chunk.length;
-        if (size>24000) reject(413,'内容太长');
+        if (size>(route==='/api/action-menu'&&admin?500000:24000)) reject(413,'内容太长');
         chunks.push(chunk);
       }
       return JSON.parse(Buffer.concat(chunks).toString());
@@ -84,6 +84,15 @@ function cloudGateway(db, secret, lobby) {
       setCookie('ct_player',session);
       return json({ok:true});
     }
+    if(['/api/action-menu','/api/action-queue'].includes(route)){
+      if(!admin)reject(403,'需要说书人登录');
+      const body=post?await input():null;
+      const state=current();
+      if(!state || lobby.read())return json([]);
+      if(route==='/api/action-menu' && post){actions.publish(state,body);return json({ok:true});}
+      if(route==='/api/action-queue' && post){if(body.game!==state.startedSeq)reject(409,'对局已切换');actions.reject(state,body.id);return json({ok:true});}
+      return json(actions.pending(state));
+    }
     if(route==='/api/inbox' && req.method==='GET'){
       if(!admin) reject(403,'需要说书人登录');
       const game=current()?.startedSeq;
@@ -124,6 +133,11 @@ function cloudGateway(db, secret, lobby) {
         db.prepare('INSERT INTO seats_cloud(game,seat,card) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET card=excluded.card').run(game,seat,JSON.stringify(card));
         return json({ok:true});
       }
+      if(post && route==='/api/room' && body.action==='ask'){actions.ask(state,seat,body);return json({ok:true});}
+      if(post && route==='/api/player' && body.action==='answer'){actions.answer(state,seat,body);return json({ok:true});}
+      if(post && route==='/api/player' && body.action==='submit'){
+        actions.submit(state,seat,body);return json({ok:true});
+      }
       if(post) {
         if(body.action!=='message'||typeof body.text!=='string'||!body.text.trim()||body.text.length>2000) reject(400,'请输入 1–2000 字的消息');
         db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,route==='/api/room'?'说书人':'玩家',body.text.trim());
@@ -131,7 +145,8 @@ function cloudGateway(db, secret, lobby) {
       }
       const binding=db.prepare('SELECT card FROM seats_cloud WHERE game=? AND seat=?').get(game,seat);
       const messages=db.prepare('SELECT id,sender,content,image FROM (SELECT id,sender,content,image FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
-      return json({game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),messages,board:publicBoard(state.script)});
+      const options=actions.menus(state).filter(f=>f.seat===seat);
+      return json({actions:[...options.filter(f=>f.id!=='artist_question'),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),messages,board:publicBoard(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {

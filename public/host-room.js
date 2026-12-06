@@ -1,6 +1,6 @@
 if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tutorial')){
   const panel=document.createElement('dialog');panel.className='room-panel';
-  panel.innerHTML='<div class="bar"><h2>玩家通信</h2><button data-close>关闭</button></div><label>接收座位<select></select></label><label data-hero hidden>勇者立绘<select data-art><option value="male">男性勇者</option><option value="female">女性勇者</option></select></label><button data-invite>生成座位找回链接</button><input hidden readonly aria-label="座位邀请链接"><div data-mail></div><label>给该座位的消息<textarea maxlength="2000"></textarea></label><button data-send>发送私信</button><p role="status"></p>';
+  panel.innerHTML='<div class="bar"><h2>玩家通信</h2><button data-close>关闭</button></div><label>接收座位<select></select></label><label data-hero hidden>勇者立绘<select data-art><option value="male">男性勇者</option><option value="female">女性勇者</option></select></label><button data-invite>生成座位找回链接</button><input hidden readonly aria-label="座位邀请链接"><div data-mail></div><label>给该座位的消息<textarea maxlength="2000"></textarea></label><button data-send>发送私信</button><details><summary>发送选择题</summary><label>给玩家的问题<input data-question maxlength="500"></label><label>可选回答（每行一项）<textarea data-options placeholder="是&#10;否"></textarea></label><button data-ask>发送选项</button></details><p role="status"></p>';
   document.body.append(panel);
   const find=q=>panel.querySelector(q),select=find('select'),invite=find('input'),draft=find('textarea'),notice=find('[role=status]');
   const button=document.createElement('button');button.textContent='玩家通信';document.querySelector('header').append(button);
@@ -28,7 +28,7 @@ if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tut
     if(newestSeat)select.value=String(newestSeat);
     invite.hidden=true;draft.value='';notice.textContent='';panel.showModal();refresh();timer=setInterval(refresh,3000);
   };
-  select.onchange=()=>{invite.hidden=true;draft.value='';notice.textContent='';find('[data-mail]').replaceChildren();refresh();};
+  select.onchange=()=>{find('[data-question]').value='';find('[data-options]').value='';invite.hidden=true;draft.value='';notice.textContent='';find('[data-mail]').replaceChildren();refresh();};
   panel.onclose=()=>clearInterval(timer);find('[data-close]').onclick=()=>panel.close();
   async function send(action,extra={}){
     return roomRequest('/api/room',{...fields(),action,...extra});
@@ -41,6 +41,13 @@ if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tut
     try{const result=await send('invite');if(select.value!==seat)return;invite.hidden=false;invite.value=location.origin+'/player#'+result.invite;invite.select();
       notice.textContent='请将此一次性链接发给 '+seat+' 号。该座位之前的链接和登录已失效。';
     }catch(err){notice.textContent=err.message;}
+  };
+  find('[data-ask]').onclick=async e=>{
+    const b=e.currentTarget;b.disabled=true;
+    try{
+      await send('ask',{label:find('[data-question]').value.trim(),options:find('[data-options]').value.split(/\n/).map(s=>s.trim()).filter(Boolean)});
+      find('[data-question]').value='';find('[data-options]').value='';await refresh();notice.textContent='已发送选择题';
+    }catch(err){notice.textContent=err.message;}finally{b.disabled=false;}
   };
   find('[data-send]').onclick=async e=>{
     const b=e.currentTarget;b.disabled=true;

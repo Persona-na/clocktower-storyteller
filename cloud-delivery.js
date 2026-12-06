@@ -20,7 +20,7 @@ function openingCard(state, seat) {
   const start = state.events?.find(e=>e.seq===state.startedSeq && e.type==='game_started');
   const player=(start?.payload.players||state.players).find(p=>p.seat===seat);
   if (!player) return null;
-  const hidden=['drunk','marionette','lunatic'].includes(player.role);
+  const hidden=['drunk','marionette','lunatic','doll','hermit'].includes(player.role);
   if (hidden && (!player.shown || player.shown===player.role)) return null;
   return roleCard(state.script||'tb',hidden?player.shown:player.role);
 }
