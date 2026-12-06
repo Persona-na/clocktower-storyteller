@@ -45,7 +45,6 @@ $('log').innerHTML=S.events.slice().reverse().map(e=>`<div class="entry">${e.seq
 if(isV5()&&S.v5Outcome)v5OutcomePanel();else if(S.phase==='night'){nightPanel(task);if(scriptId()==='sv')appendNightMadness();}else if(S.phase==='day'){if(scriptId()==='sword')swordDayPanel();else if(isV5())v5DayPanel();else if(isAsylum())asylumDayPanel();else if(isExpandedScript())extraDayPanel();else if(scriptId()==='sv')svDayPanel();else dayPanel();}else $('panel').innerHTML=`<h2>${S.result.result}</h2><p>${esc(S.result.reason)}</p>`;
 if(isAsylum())asylumAppendTools();
 if(scriptId()==='sword'&&S.phase==='night')swordAppendNightTools();
-if(scriptId()==='sword'&&S.phase!=='ended'&&typeof showGrantedPotions==='function')showGrantedPotions();
 if(typeof refreshPlayerHistory==='function')refreshPlayerHistory();
 if(typeof refreshDiscussionAnalysis==='function')refreshDiscussionAnalysis();
 }
@@ -234,5 +233,3 @@ function renderStorytellerGuide(){const g=storytellerGuidance();$('storytellerGu
 function undoSnapshot(state){const {events,seq,revision,undo,...snapshot}=state;return structuredClone(snapshot)}
 function undoLastAction(){if(!S?.undo)throw Error('没有可撤销的行动');const step=S.undo,keep={events:S.events,seq:S.seq,revision:S.revision};S={...structuredClone(step.state),...keep,undo:null};selected=null;targets=[];pendingResult=null;event('action_undone',{from:step.from,to:step.to});}
 $('undo').onclick=()=>act(()=>undoLastAction(),{undo:true});
-
-if(typeof openPotionCards==='function')$('potionCardsOpen').onclick=openPotionCards;

@@ -81,7 +81,7 @@ function swordCustomButtons(add){
   if(potionAvailable(p))add(p,'使用'+SWORD_POTIONS[p.potionId].name,()=>useSwordPotion(p));
  }else if(r==='voyager'&&p.questId){
   if(!p.voyagerResolved&&p.questId==='false-hero'&&S.phase==='day'&&S.round<3)add(p,'裁定破疯并处决',()=>{if(confirm('确认破疯、随机授予邪恶双票并处决穿越者？'))questResolve(p,true)});
- }else if(p[r+'Text']&&!p[r+'Resolved'])add(p,r==='voyager'?'结算穿越任务':'使用药水',()=>swordCustom(p,r));
+ }else if(p[r+'Text']&&!p[r+'Resolved']&&(r!=='apothecary'||activeAbility(p,r)&&!p.potionIneffective))add(p,r==='voyager'?'结算穿越任务':'使用药水',()=>swordCustom(p,r));
 }
 
 function swordAppendNightTools(){

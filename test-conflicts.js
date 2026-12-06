@@ -96,10 +96,9 @@ assert.equal(run(s, { relaxed: true, fixed: sv }).answer.status, 'unsat', 'Vorto
 s.events.at(-1).payload.statements = ['钟声将会带来转机', '1号是邪恶阵营'];
 assert.equal(api.compile(s).unsupported.length, 1);
 
-// Public reasoning must be invariant to hidden roles, state markers, private truth and relations.
+// Public reasoning must be invariant to hidden roles, state markers, private truth.
 s = state('sv'); role(s, 5, 'savant'); claim(s, 1, 'dreamer', { targets: ['p5'], goodRole: 'oracle', evilRole: 'witch' });
 const hidden = copy(s); hidden.players.forEach(p => { p.role = 'vortox'; p.alignment = 'evil'; }); hidden.events[0].payload.players.forEach(p => { p.role = 'vortox'; p.alignment = 'evil'; }); hidden.effects = [{ kind: 'poison', target: 'p1' }];
-add(hidden, 'relationship_recorded', { from: 'p2', to: 'p5', stance: 'trust' });
 assert.deepEqual(api.compile(hidden).formula.clauses, api.compile(s).formula.clauses);
 const original = JSON.stringify(s); a = api.analyse(s); assert.equal(JSON.stringify(s), original);
 for (const c of a.conflicts) {

@@ -48,12 +48,12 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
   // Record a fabricated declaration using role-dependent fields, while preserving the SOP.
   await click('[data-history-player="p8"]');
   assert.equal(await evaluate("document.getElementById('analysisDialog').open"), false);
-  assert.equal(await evaluate("document.querySelector('#playerHistory #relationFrom')===null"), true);
   assert.equal(await evaluate("document.getElementById('playerPastRecords').open"), false);
   assert.equal(await evaluate("document.getElementById('recordSpeaker').type"), 'hidden');
   assert.equal(await evaluate("document.getElementById('recordSpeaker').value"), 'p8');
   await set('recordRole', 'fortune'); await set('claimTarget0', 'p3'); await set('claimTarget1', 'p7'); await set('claimValue', 'yes');
   await set('recordText', '<img src=x onerror="window.analysisInjected=1">');
+  const priorRole = await evaluate("discussion.project(S).roleClaims.p8?.role || null");
   const beforeSeq = await evaluate('S.seq');
   await click('#recordInfo'); await waitFor(`!busy && S.seq === ${beforeSeq + 2}`);
   assert.equal(posts(), 1);
@@ -63,24 +63,14 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
   assert.equal(await evaluate("discussion.project(S).roleClaims.p8.role"), 'fortune');
   await evaluate("document.querySelector('.player-record-scroll').scrollTop=0");
   await screenshot('clocktower-player-claim-simple.png');
-  await click('#historyClose'); await click('#sceneRelationsOpen');
-  assert.equal(await evaluate("document.querySelector('#sceneRelationsDialog #recordRole')===null"), true);
-  await set('relationFrom', 'p4'); await set('relationTo', 'p8'); await set('relationStance', 'trust');
-  await set('relationNote', '<img src=x onerror="window.analysisInjected=1">');
-  await click('#recordRelation'); await waitFor(`!busy && S.seq === ${beforeSeq + 3}`);
-  assert.equal(await evaluate("discussion.project(S).relations.some(r=>r.from==='p4'&&r.to==='p8'&&r.stance==='trust')"), true);
-  assert.equal(await evaluate(mechanics), originalMechanics);
-  await screenshot('clocktower-scene-relations-simple.png');
-  assert.equal(await evaluate('!!window.analysisInjected'), false);
-  await click('#sceneRelationsClose'); await click('#analysisOpen');
+  await click('#historyClose'); await click('#analysisOpen');
   assert.equal(await evaluate('!!window.analysisInjected'), false);
   assert.equal(await evaluate("document.querySelectorAll('#analysisBody img').length"), 0);
   await click('#analysisClose');
   await click('#undo'); await waitFor('!busy && S.events.at(-1).type === "action_undone"');
-  assert.equal(await evaluate("discussion.project(S).relations.some(r=>r.from==='p4'&&r.to==='p8')"), false);
   assert.equal(await evaluate(mechanics), originalMechanics);
   await send('Page.reload'); await waitFor("typeof S!=='undefined'&&!!S&&S.events.at(-1).type==='action_undone'");
-  assert.equal(await evaluate("discussion.project(S).roleClaims.p8.role"), 'fortune');
+  assert.equal(await evaluate("discussion.project(S).roleClaims.p8?.role || null"), priorRole);
   await click('#analysisOpen'); await waitFor('analysisFixtureCache.length === 6');
   const writesBeforeReadOnly = posts();
   await set('analysisSource', 'fixture:sv-vortox');
@@ -134,6 +124,6 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
   await evaluate('window.fetch=window.analysisSavedFetch');
   assert.equal(posts(), writesBeforeReadOnly);
   assert.equal(exceptions.length, 0, JSON.stringify(exceptions));
-  console.log('PASS browser: public/personal projections, actual lawful previews, TB/SV SOP draft preservation, fabricated declarations, Philosopher gained-role drafts, Juggler templates, directed relationships, SQLite persistence, undo, synthetic full-game timeline, XSS escaping, responsive dialog, no unintended writes or browser exceptions.');
+  console.log('PASS browser: public/personal projections, actual lawful previews, TB/SV SOP draft preservation, fabricated declarations, Philosopher gained-role drafts, Juggler templates, SQLite persistence, undo, synthetic full-game timeline, XSS escaping, responsive dialog, no unintended writes or browser exceptions.');
   ws.close();
 })().catch(e => { console.error(e); process.exitCode = 1; setTimeout(() => process.exit(1), 100); });

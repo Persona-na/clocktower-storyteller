@@ -138,7 +138,7 @@
     function project(state, { cutoff = Infinity, viewer = 'public' } = {}) {
       const { effective: es, raw } = eventsAt(state, cutoff), start = es.find(e => e.type === 'game_started');
       const players = (start?.payload.players || state.players || []).map(p => ({ id: p.id, seat: p.seat, alive: p.alive !== false }));
-      const claims = [], roleClaims = {}, relations = new Map(), votes = [], nominations = [], deaths = [];
+      const claims = [], roleClaims = {}, votes = [], nominations = [], deaths = [];
       const visible = q => !q.audience || q.audience === 'public' || (viewer !== 'public' && (q.speaker === viewer || q.audience.includes(viewer)));
       const end = es.at(-1), round = end?.round || state.round || 1, phase = end?.phase || state.phase || 'night';
       for (const e of es) {
@@ -147,7 +147,6 @@
         if (e.type === 'player_died' && e.phase !== 'night') deaths.push({ player: q.player, round: e.round, phase: e.phase, seq: e.seq });
         if (e.type === 'player_claimed' && visible(q)) roleClaims[q.speaker] = { role: q.claimedRole, seq: e.seq, round: e.round };
         if (e.type === 'information_claimed' && visible(q)) claims.push(cleanClaim(q, e));
-        if (e.type === 'relationship_recorded') relations.set(`${q.from}:${q.to}`, { from: q.from, to: q.to, stance: q.stance, note: q.note || '', round: e.round, seq: e.seq });
         if (e.type === 'nomination_started') nominations.push({ actor: q.actor, target: q.target, seq: e.seq, round: e.round });
         if (e.type === 'vote_finished') votes.push({ target: q.target, actor: q.actor, total: q.total, threshold: q.threshold, round: e.round, seq: e.seq });
       }
@@ -180,8 +179,7 @@
         const prior = dedup.get(key);
         if (!prior || (c.private && !prior.private) || (c.private === prior.private && c.seq >= prior.seq)) dedup.set(key, c);
       }
-      const activeRelations = [...relations.values()].filter(r => r.stance !== 'clear' && players.some(p => p.id === r.from) && players.some(p => p.id === r.to));
-      return { script: start?.payload.script || state.script || 'tb', players, roleClaims, claims: [...dedup.values()], allClaims: claims, relations: activeRelations, votes, nominations, deaths, round, phase, viewer, seq: end?.seq || 0, events: es.map(e => ({ seq: e.seq, round: e.round, phase: e.phase, type: e.type })), undoneMessages: raw.filter(e => e.type === 'information_delivered' && !es.includes(e)).length };
+      return { script: start?.payload.script || state.script || 'tb', players, roleClaims, claims: [...dedup.values()], allClaims: claims, votes, nominations, deaths, round, phase, viewer, seq: end?.seq || 0, events: es.map(e => ({ seq: e.seq, round: e.round, phase: e.phase, type: e.type })), undoneMessages: raw.filter(e => e.type === 'information_delivered' && !es.includes(e)).length };
     }
     return { games, eventsAt, snapshot, schema, cleanClaim, fromChoice, delivered, validateClaim, format, project, roleName, infoRoles };
   }
