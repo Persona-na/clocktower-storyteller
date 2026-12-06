@@ -62,6 +62,10 @@ function cloudGateway(db, secret, lobby) {
       if (!post && req.method==='GET') return json(lobby.view(lobby.host(),null,true));
       if (!post) reject(405,'请求方式不支持');
       const body=await input();
+      if(body.action==='dissolve'){
+        if(!admin)reject(403,'需要说书人登录');
+        return json(lobby.view(lobby.dissolve(body),null,true));
+      }
       if(body.action==='open' && admin) return json(lobby.view(lobby.host(true),null,true));
       if(body.action==='join'){
         const session=token();
@@ -89,9 +93,10 @@ function cloudGateway(db, secret, lobby) {
       if(route==='/api/room'&&!admin) reject(403,'需要说书人登录');
       const body=post?await input():{};
       if(!post && req.method!=='GET') reject(405,'请求方式不支持');
-      if(route==='/api/player' && !post){
-        const room=lobby.read();
-        if(room?.members.some(m=>m.session===sessionHash)) return json(lobby.view(room,sessionHash));
+      const room=lobby.read();
+      if(room){
+        if(route==='/api/player' && !post && room.members.some(m=>m.session===sessionHash))return json(lobby.view(room,sessionHash));
+        reject(route==='/api/player'?403:409,'当前没有绑定的对局座位，请使用最新房间邀请链接');
       }
       const state=current();
       if(!state) reject(409,'请先创建对局');
@@ -99,6 +104,7 @@ function cloudGateway(db, secret, lobby) {
       let seat;
       if(route==='/api/player') {
         const binding=db.prepare('SELECT seat FROM seats_cloud WHERE game=? AND session=?').get(game,digest(cookie.ct_player||''));
+        if(body.game!==undefined && body.game!==game)reject(409,'对局已切换，请刷新');
         if(!binding) reject(403,'请使用本局的座位邀请链接');
         seat=binding.seat;
       } else {
@@ -125,7 +131,7 @@ function cloudGateway(db, secret, lobby) {
       }
       const binding=db.prepare('SELECT card FROM seats_cloud WHERE game=? AND seat=?').get(game,seat);
       const messages=db.prepare('SELECT id,sender,content,image FROM (SELECT id,sender,content,image FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
-      return json({seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),messages,board:publicBoard(state.script)});
+      return json({game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),messages,board:publicBoard(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {

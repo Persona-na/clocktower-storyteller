@@ -4,6 +4,18 @@ const fail = (message,status=409) => {throw Object.assign(Error(message),{status
 
 function singleTable(db) {
   db.exec('CREATE TABLE IF NOT EXISTS lobby_cloud (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)');
+  db.exec('CREATE TABLE IF NOT EXISTS game_room_cloud (game INTEGER PRIMARY KEY, invite TEXT NOT NULL, version INTEGER NOT NULL)');
+  function transaction(fn){
+    db.exec('BEGIN IMMEDIATE');
+    try{const result=fn();db.exec('COMMIT');return result;}
+    catch(err){db.exec('ROLLBACK');throw err;}
+  }
+  function emptyRoom(){
+    return {invite:randomBytes(24).toString('base64url'),version:0,members:[]};
+  }
+  function releaseSeats(game){
+    db.prepare('UPDATE seats_cloud SET invite=NULL,session=NULL WHERE game=?').run(game);
+  }
   function read() {
     const row=db.prepare('SELECT data FROM lobby_cloud WHERE id=1').get();
     return row && JSON.parse(row.data);
@@ -15,10 +27,19 @@ function singleTable(db) {
   function host(openNext=false) {
     const existing=read();
     if(existing) return existing;
-    const game=db.prepare("SELECT json_extract(state,'$.phase') AS phase FROM games WHERE id='local'").get();
+    const game=db.prepare("SELECT json_extract(state,'$.phase') AS phase,json_extract(state,'$.startedSeq') AS id FROM games WHERE id='local'").get();
     if(game && !(game.phase==='ended' && openNext)) return null;
-    const room={invite:randomBytes(24).toString('base64url'),version:0,members:[]};
-    save(room);return room;
+    return transaction(()=>{
+      const room=emptyRoom();
+      if(game){
+        const previous=db.prepare('SELECT invite,version FROM game_room_cloud WHERE game=?').get(game.id);
+        if(previous){room.invite=previous.invite;room.version=previous.version;}
+        const seats=db.prepare('SELECT session FROM seats_cloud WHERE game=? AND session IS NOT NULL ORDER BY seat').all(game.id);
+        room.members=seats.map(({session})=>({session,ready:false}));
+        releaseSeats(game.id);
+      }
+      save(room);return room;
+    });
   }
   function view(room,session,admin=false) {
     if(!room) return {waiting:false};
@@ -28,6 +49,12 @@ function singleTable(db) {
   }
   function join(invite,session,newSession) {
     const room=read();
+    if(!room && typeof invite==='string'){
+      const binding=db.prepare(`SELECT g.invite FROM seats_cloud s JOIN games ON games.id='local'
+        AND s.game=json_extract(games.state,'$.startedSeq') LEFT JOIN game_room_cloud g ON g.game=s.game
+        WHERE s.session=?`).get(session);
+      if(binding && (binding.invite===invite || binding.invite===null))return false;
+    }
     if(!room || room.invite!==invite) fail('房间已关闭或邀请链接已失效',403);
     if(room.members.some(m=>m.session===session)) return false;
     if(room.members.length>=15) fail('本桌已满');
@@ -59,10 +86,35 @@ function singleTable(db) {
     const n=room.members.length;
     if(!eligibleScripts(n).includes(state.script)||room.members.some(m=>!m.ready)||state.players.length!==n||
        !room.members.every((_,i)=>state.players.some(p=>p.seat===i+1))) fail('请确认人数、剧本和全员准备状态');
+    db.prepare('INSERT INTO game_room_cloud(game,invite,version) VALUES(?,?,?)').run(state.startedSeq,room.invite,room.version);
     const bind=db.prepare('INSERT INTO seats_cloud(game,seat,session) VALUES(?,?,?)');
     room.members.forEach((m,i)=>bind.run(state.startedSeq,i+1,m.session));
     db.exec('DELETE FROM lobby_cloud WHERE id=1');
   }
-  return {host,read,view,join,edit,start};
+  function dissolve(ticket){
+    return transaction(()=>{
+      const room=read();
+      if(room){
+        if(ticket.invite!==room.invite || ticket.version!==room.version)fail('候场已改变，请重新确认');
+      }else{
+        const row=db.prepare("SELECT revision,state FROM games WHERE id='local'").get();
+        if(!row)fail('没有可解散的房间');
+        const state=JSON.parse(row.state);
+        if(ticket.game!==state.startedSeq || ticket.revision!==row.revision)fail('对局已改变，请刷新后重新确认');
+        if(state.phase!=='ended'){
+          state.result={result:'未判胜负',reason:'说书人解散房间'};
+          state.phase='ended';state.undo=null;state.revision=row.revision+1;
+          const event={seq:++state.seq,type:'game_ended',payload:state.result,round:state.round,phase:'ended'};
+          state.events.push(event);
+          db.prepare('INSERT INTO events(game_id,seq,type,payload,created_at) VALUES(?,?,?,?,?)')
+            .run('local',event.seq,event.type,JSON.stringify(event),new Date().toISOString());
+          db.prepare("UPDATE games SET state=?,revision=? WHERE id='local'").run(JSON.stringify(state),state.revision);
+        }
+        releaseSeats(state.startedSeq);
+      }
+      const fresh=emptyRoom();save(fresh);return fresh;
+    });
+  }
+  return {host,read,view,join,edit,start,dissolve};
 }
 module.exports={singleTable};

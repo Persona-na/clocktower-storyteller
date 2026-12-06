@@ -84,13 +84,39 @@ async function test(){
     assert.equal(other.messages.length,1);assert.equal(other.messages[0].content,'天亮了。');
     assert.equal((await req('/api/inbox',a)).status,403);
     assert.equal((await (await req('/api/inbox',admin)).json())[0].seat,1);
-    await bind(1);assert.equal((await req('/api/player',a)).status,403);
+    const replacement=await bind(1);assert.equal((await req('/api/player',a)).status,403);
     assert.equal((await req('/api/game',admin,{state:{...state,phase:'ended',result:{result:'未判胜负',reason:'说书人手动结束对局'}},expectedRevision:3})).status,200);
     assert.equal((await(await req('/api/player',b)).json()).result,'未判胜负');
-    assert.equal((await(await lobby(admin,{action:'open'})).json()).waiting,true);
-    const next=await fillRoom();
-    assert.equal((await req('/api/game',admin,{state:{...state,startedSeq:2},expectedRevision:4,lobbyTicket:next.ticket})).status,200);
+    const next=await(await lobby(admin,{action:'open'})).json();
+    assert.equal(next.invite,ticket.invite);assert.equal(next.members.length,6);
+    assert(next.members.every(m=>!m.ready));
+    const retained=[replacement,b,...clients.slice(2)];
+    for(let i=0;i<retained.length;i++){
+      const player=await(await req('/api/player',retained[i])).json();
+      assert.equal(player.waiting,true);assert.equal(player.seat,i+1);assert(!player.card && !player.messages);
+      await lobby(retained[i],{action:'ready',ready:true});
+    }
+    const ticket2=await(await lobby(admin)).json();
+    const state2={...state,seq:5,events:[{seq:5,type:'game_started',payload:{players:state.players}}],startedSeq:5};
+    assert.equal((await req('/api/game',admin,{state:state2,expectedRevision:4,lobbyTicket:ticket2})).status,200);
+    const again=await(await req('/api/player',b)).json();
+    assert.equal(again.seat,2);assert.deepEqual(again.messages,[]);
+    assert.equal((await lobby(b,{action:'join',invite:next.invite})).status,200);
+    assert.equal((await req('/api/player',b,{action:'message',game:1,text:'旧局草稿'})).status,409);
+    const dissolve={action:'dissolve',game:5,revision:5};
+    assert.equal((await lobby(b,dissolve)).status,403);
+    assert.equal((await lobby(admin,{...dissolve,revision:4})).status,409);
+    const fresh=await(await lobby(admin,dissolve)).json();
+    assert.equal(fresh.members.length,0);assert.notEqual(fresh.invite,ticket.invite);
+    assert.equal((await lobby(b,{action:'join',invite:ticket.invite})).status,403);
     assert.equal((await req('/api/player',b)).status,403);
+    const ended=await(await req('/api/game',admin)).json();
+    assert.equal(ended.phase,'ended');assert.equal(ended.events.at(-1).type,'game_ended');
+    const joined=session(await lobby('',{action:'join',invite:fresh.invite}));
+    const snapshot=await(await lobby(admin)).json();
+    const emptied=await(await lobby(admin,{action:'dissolve',invite:snapshot.invite,version:snapshot.version})).json();
+    assert(!emptied.members.length);assert.notEqual(emptied.invite,snapshot.invite);
+    assert.equal((await req('/api/player',joined)).status,403);
     console.log('PASS cloud permissions, invitations, seat isolation, correspondence and game rollover');
   } finally { child.kill();await once(child,'exit');rmSync(dir,{recursive:true,force:true}); }
 }
