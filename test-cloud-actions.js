@@ -54,3 +54,17 @@ const chosenNight={...resolved,type:'ability_chosen'};
 const nightReceipt={type:'player_action_confirmed',payload:{request:request.id,scope:night.scope,seat:1}};
 assert.throws(()=>actions.consume(nightState,[{...chosenNight,payload:{...chosenNight.payload,targets:['a']}},resolved,nightReceipt],request.id));
 actions.consume(nightState,[chosenNight,resolved,nightReceipt],request.id);
+
+// A private daytime instruction can never take the automatic settlement path.
+const directed={...form,scope:'directed/1',id:'arcanist',kind:'private',directed:true};
+const manual=playerActions(db,()=>{throw Error('unexpected automatic resolution');});
+db.prepare("UPDATE games SET state=? WHERE id='local'").run(JSON.stringify(state));
+publish([directed]);
+assert.throws(()=>manual.submit(state,2,{...submit,scope:directed.scope}));
+manual.submit(state,1,{...submit,scope:directed.scope});
+const declaration=manual.pending(state)[0];
+manual.consume(state,[
+  {type:'day_claim_confirmed',payload:{actor:'a',action:'arcanist'}},
+  {type:'player_action_confirmed',payload:{request:declaration.id,seat:1,scope:directed.scope}}
+],declaration.id);
+assert.equal(manual.pending(state).length,0);

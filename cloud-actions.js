@@ -49,16 +49,21 @@ function playerActions(db,autoResolve){
       if(roles.length!==(form.pairs?targets.length:form.roles.length?1:0)||roles.some(k=>!form.roles.some(r=>r.id===k)))fail('请选择有效角色');
     }
     const answer={targets,roles,pass};
+    if(form.question){
+      const question=b.answer.question;
+      if(typeof question!=='string'||!question.trim()||question.length>500)fail('请输入 1–500 字的问题');
+      answer.question=question.trim();
+    }
     const names=roles.map(k=>form.roles.find(r=>r.id===k).label);
     const choices=form.pairs?targets.map((n,i)=>n+'号 · '+names[i]):[...targets.map(n=>n+'号'),...names];
-    const summary=form.label+(pass?' · 本次放弃':choices.length?' · '+choices.join('、'):'');
+    const summary=form.label+(answer.question?' · '+answer.question:'')+(pass?' · 本次放弃':choices.length?' · '+choices.join('、'):'');
     const old=pending(s).find(r=>r.seat===seat&&r.scope===form.scope);
     if(old && JSON.stringify(old.answer)===JSON.stringify(answer))return {automatic:false};
-    if(old&&form.kind==='night')fail('本步选择已提交，等待说书人处理');
+    if(old&&(form.directed||form.kind==='night'))fail('本步选择已提交，等待说书人处理');
     if(old)db.prepare("UPDATE action_request_cloud SET status='replaced' WHERE id=?").run(old.id);
     const inserted=db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
       .run(s.startedSeq,seat,form.scope,JSON.stringify(form),JSON.stringify(answer),summary);
-    if(s.phase!=='night'&&autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
+    if(!form.directed&&s.phase!=='night'&&autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
     mail(s.startedSeq,seat,summary+(form.kind==='public'?' · 等待说书人确认公开':' · 选择已记录'));
     return {automatic:false};
   }
@@ -125,7 +130,8 @@ function playerActions(db,autoResolve){
       if(p.effective!==false && JSON.stringify(targets)!==JSON.stringify(r.answer.targets))fail('行动目标与申报不符');
     }
     const receipt=events.find(e=>e.type==='player_action_confirmed')?.payload;
-    if(receipt?.request!==id || receipt.seat!==r.seat || receipt.scope!==r.scope || (r.form.kind==='public'&&!guarded.includes(r.form.id)))fail('申报与本次行动不符');
+    const claim=r.form.directed && old.phase==='day' && events.some(e=>e.type==='day_claim_confirmed'&&e.payload.action===r.form.id&&seatOf(e.payload.actor)===r.seat);
+    if(receipt?.request!==id || receipt.seat!==r.seat || receipt.scope!==r.scope || (r.form.kind==='public'&&!claim&&!guarded.includes(r.form.id)))fail('申报与本次行动不符');
     db.prepare("UPDATE action_request_cloud SET status='done' WHERE id=?").run(id);
     mail(state.startedSeq,r.seat,r.summary+(r.form.kind==='public'?' · 已确认公开并结算':receipt.automatic?' · 选择已记录':' · 已处理'));
   }
