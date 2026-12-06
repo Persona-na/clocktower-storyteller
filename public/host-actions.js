@@ -17,7 +17,7 @@ if(document.documentElement.classList.contains('cloud-host')){
   }
   let published='',sending='',signature='',currentForms=[],received=null;
   const pool=()=>scriptRoles().map(id=>({id,label:R[id][0]}));
-  function forms(){
+  function buildForms(catalog=false){
     if(!S || S.phase==='ended')return [];
     const out=[],all=S.players.map(p=>p.seat),live=S.players.filter(p=>p.alive).map(p=>p.seat);
     const night=S.phase==='night'?taskList()[0]:null;
@@ -40,27 +40,28 @@ if(document.documentElement.classList.contains('cloud-host')){
       if(S.phase==='day'&&v&&!v.debating&&pendingVoters()[0]?.id===p.id)
         add('vote','对'+name(v.target)+'投票',0,0,{kind:'table',roles:[{id:'yes',label:'赞成'},{id:'no',label:'不赞成'}]});
       if(S.pending?.some(q=>q.kind==='notice'&&q.player===p.id))continue;
+      const offer=r=>catalog?scriptRoles().includes(r):known(r)||hasAbility(p,r);
       if(discussion && p.alive){
-        if(known('artist')&&!abilityUsed(p,'artist'))add('artist_question','艺术家提问',0,0,{kind:'question'});
-        if(scriptId()==='tb'&&known('slayer')&&!p.used)add('slayer','猎手开枪',1,1);
-        if(scriptRoles().includes('juggler')&&known('juggler')&&(p.firstDay||1)===S.round&&!p.juggle)
+        if(offer('artist')&&(catalog||!abilityUsed(p,'artist')))add('artist_question','艺术家提问',0,0,{kind:'private',question:true});
+        if(offer('slayer')&&(catalog||!p.used))add('slayer','猎手开枪',1,1);
+        if(scriptRoles().includes('juggler')&&offer('juggler')&&(catalog||((p.firstDay||1)===S.round&&!p.juggle)))
           add('juggler','杂耍猜测',0,5,{pairs:true,roles:pool()});
-        if(isAsylum()&&known('bard')&&p.bardDay!==S.round)add('bard','游歌者公开选择',0,live.length,{targets:live});
-        if(isAsylum()&&R[identity]?.[1]==='d')add('snowman_guess','公开猜测雪人',1,1);
-        if(isAsylum()&&known('paperboy')&&p.news?.round===S.round&&!p.news.public)add('paperboy','公开宣读已收到的新闻',0,0);
-        if(isV5()&&known('psychopath')&&!nominationsOpen()&&p.v5Psychopath!==S.round)add('psychopath','精神病患者公开选择',1,1);
-        if(scriptId()==='sword'&&known('elementalist')&&live.length<=5&&!abilityUsed(p,'elementalist'))add('elementalist','元素使公开处决',1,1);
-        if(scriptId()==='sword'&&known('arcanist')&&p.arcPair&&!p.arcGuessed&&S.round===2)
-          add('arcanist','猜测不在场角色',0,0,{kind:'private',roles:p.arcPair.map(id=>({id,label:R[id][0]}))});
+        if(isAsylum()&&offer('bard')&&(catalog||p.bardDay!==S.round))add('bard','游歌者公开选择',0,live.length,{targets:live});
+        if(isAsylum()&&(catalog||R[identity]?.[1]==='d'))add('snowman_guess','公开猜测雪人',1,1);
+        if(isAsylum()&&offer('paperboy')&&(catalog||(p.news?.round===S.round&&!p.news.public)))add('paperboy','公开宣读已收到的新闻',0,0);
+        if(isV5()&&offer('psychopath')&&!nominationsOpen()&&(catalog||p.v5Psychopath!==S.round))add('psychopath','精神病患者公开选择',1,1);
+        if(scriptId()==='sword'&&offer('elementalist')&&live.length<=5&&(catalog||!abilityUsed(p,'elementalist')))add('elementalist','元素使公开处决',1,1);
+        if(scriptId()==='sword'&&offer('arcanist')&&(catalog||(p.arcPair&&!p.arcGuessed))&&S.round===2)
+          add('arcanist','猜测不在场角色',0,0,{kind:'private',roles:p.arcPair?.map(id=>({id,label:R[id][0]}))||pool()});
       }
       if(isV5()&&S.phase==='day'&&p.alive&&!S.v5Outcome){
-        if(known('goblin')&&v?.target===p.id&&p.v5Goblin!==S.round)add('goblin','被提名时宣称哥布林',0,0);
-        if(R[identity]?.[1]==='m'&&!S.v5DamselSpent)add('damsel','公开猜测落难少女',1,1);
+        if(offer('goblin')&&v?.target===p.id&&(catalog||p.v5Goblin!==S.round))add('goblin','被提名时宣称哥布林',0,0);
+        if(catalog||(R[identity]?.[1]==='m'&&!S.v5DamselSpent))add('damsel','公开猜测落难少女',1,1);
       }
-      if(known('klutz')&&S.pending?.some(q=>q.kind==='klutz'&&q.player===p.id&&(S.phase==='day'||q.knownDead)))add('klutz','呆瓜公开选择',1,1,{targets:live});
-      if(scriptId()==='sword'&&known('apothecary')&&p.alive&&p.potionId&&!p.apothecaryResolved){
-        const k=p.potionId,dead=S.players.filter(q=>!q.alive).map(q=>q.seat);
-        if(k==='repeat'?S.phase==='day'&&v&&!v.votes.length&&!v.potionFirst:k==='reroll'?!v:S.phase==='day'&&!v&&(k!=='revive'||dead.length))
+      if((catalog&&offer('klutz')&&!p.alive)||(known('klutz')&&S.pending?.some(q=>q.kind==='klutz'&&q.player===p.id&&(S.phase==='day'||q.knownDead))))add('klutz','呆瓜公开选择',1,1,{targets:live});
+      if(scriptId()==='sword'&&offer('apothecary')&&p.alive&&(catalog||(p.potionId&&!p.apothecaryResolved))){
+        const dead=S.players.filter(q=>!q.alive).map(q=>q.seat);
+        for(const k of catalog?Object.keys(SWORD_POTIONS):[p.potionId])if(k==='repeat'?S.phase==='day'&&v&&!v.votes.length&&!v.potionFirst:k==='reroll'?!v:S.phase==='day'&&!v&&(k!=='revive'||dead.length))
           add('potion_'+k,SWORD_POTIONS[k].name,k==='revive'?1:0,k==='revive'?1:0,{kind:k==='reroll'?'private':'public',targets:k==='revive'?dead:[]});
       }
       if(night?.r==='sacrifice'){
@@ -101,6 +102,41 @@ if(document.documentElement.classList.contains('cloud-host')){
     }
     return out;
   }
+  const dayRole=f=>!['night','table'].includes(f.kind);
+  function forms(){
+    if(S?.phase!=='day')return buildForms();
+    const events=currentGameEvents();
+    const issued=new Map(events.filter(e=>e.round===S.round&&e.phase==='day'&&e.type==='day_instruction').map(e=>[e.payload.scope,e.seq]));
+    return buildForms(true).flatMap(f=>{
+      if(!dayRole(f))return [f];
+      const seq=issued.get(f.scope);
+      if(!seq)return [];
+      const scope=f.scope+'/instruction/'+seq;
+      return events.some(e=>e.type==='player_action_confirmed'&&e.payload.scope===scope)?[]:[{...f,scope,directed:true}];
+    });
+  }
+  function instructionPanel(){
+    const choices=buildForms(true).filter(dayRole);
+    if(!choices.length||$('dayInstruction'))return;
+    const box=document.createElement('fieldset');box.id='dayInstruction';
+    const legend=document.createElement('legend');legend.textContent='发送日间行动指令';
+    const seats=document.createElement('select'),abilities=document.createElement('select'),send=document.createElement('button');
+    seats.setAttribute('aria-label','接收玩家');abilities.setAttribute('aria-label','日间行动');
+    for(const n of new Set(choices.map(f=>f.seat)))seats.add(new Option(n+'号',n));
+    function update(){
+      const options=choices.filter(f=>f.seat===Number(seats.value));
+      abilities.replaceChildren(...options.map(f=>new Option(f.label,f.scope)));
+    }
+    seats.onchange=update;update();send.textContent='发送指令';
+    send.onclick=()=>act(()=>{
+      const f=buildForms(true).find(f=>f.scope===abilities.value);
+      if(!f||S.phase!=='day')throw Error('行动时机已变化');
+      if(forms().some(item=>item.scope.startsWith(f.scope+'/instruction/')))throw Error('该指令已发送，正在等待处理');
+      event('day_instruction',{seat:f.seat,scope:f.scope,action:f.id});
+      toast('已向 '+f.seat+' 号发送指令');
+    });
+    box.append(legend,seats,abilities,send);panel.prepend(box);
+  }
   function select(id,value){
     const el=$(id);if(!el)throw Error('当前工作台没有这项操作，请刷新');
     el.value=value;if(el.value!==String(value))throw Error('选项已变化，请重新申报');
@@ -136,12 +172,40 @@ if(document.documentElement.classList.contains('cloud-host')){
         button.actionReceipt=receipt;button.playerChoice=r.answer;
         return;
       }
+      if(f.directed && !buildForms().some(item=>item.seat===f.seat&&item.id===f.id)){
+        if(!confirm(r.summary+'。确认记录本次宣称，技能不产生效果？'))return;
+        received=receipt;
+        try{act(()=>{
+          event('day_claim_confirmed',{actor:p.id,action:f.id});
+          const declaration={actor:p.id,ability:f.id,target:q?.id};
+          if(['slayer','elementalist'].includes(f.id))event('ability_chosen',declaration);
+          else if(['goblin','psychopath','damsel','klutz'].includes(f.id))event('ability_resolved',declaration);
+          else if(f.id==='juggler')event('juggle_declared',{actor:p.id,guesses:ps.map((player,i)=>({player:player.id,role:roles[i]})),correct:null});
+          else if(f.id==='bard')event('bard_declared',{actor:p.id,targets:ps.map(player=>player.id)});
+          else if(f.id==='snowman_guess')event('snowman_guessed',{actor:p.id,target:q.id});
+          else if(f.kind==='public')event('public_announcement',{text:p.seat+'号 · '+r.summary+'。'});
+        });}finally{received=null;}
+        return;
+      }
       if(f.kind==='table'&&f.id!=='nominate'&&!confirm(r.summary+'，确认按桌面情况记录？'))return;
       if(f.kind==='public'&&!confirm(r.summary+'。确认该玩家已在桌面公开此行动？'))return;
       received=receipt;
       try{
         const id=f.id;
-        if(id==='nominate')act(()=>playerNominate(p.id,q.id));
+        if(id==='artist_question'){
+          select('artistActor',p.id);$('artistQuestion').value=r.answer.question;
+          const button=$('artistSend');
+          button.artistRequest={actor:p.id,question:r.answer.question,receipt};
+          if(!button.dataset.directed){
+            button.dataset.directed='1';const handler=button.onclick;
+            button.onclick=()=>{
+              const expected=button.artistRequest;
+              if($('artistActor').value!==expected.actor||$('artistQuestion').value!==expected.question)return toast('请采用玩家提交的问题');
+              received=expected.receipt;try{return handler();}finally{received=null;}
+            };
+          }
+          button.closest('details')?.setAttribute('open','');button.scrollIntoView({block:'center'});
+        }else if(id==='nominate')act(()=>playerNominate(p.id,q.id));
         else if(id==='vote')act(()=>{if(pendingVoters()[0]?.id!==p.id)throw Error('投票顺序已变化');recordVote(roles[0]==='yes');});
         else if(id==='slayer'){select('shooter',p.id);select('shot',q.id);$('shoot').onclick();}
         else if(id==='juggler')act(()=>saveJuggle(p,ps.map((q,i)=>({player:q.id,role:roles[i]}))));
@@ -246,6 +310,7 @@ if(document.documentElement.classList.contains('cloud-host')){
       if(pass)pass.hidden=true;
     }
     if(S?.phase==='day'){
+      instructionPanel();
       const nominateButton=$('nominate');
       if(nominateButton){
         for(const id of ['nom','target']){const label=$(id)?.closest('label');if(label)label.hidden=true;}

@@ -31,6 +31,8 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
       if(roles.length&&!form.pairs){
         const role=dropdown('选择',roles);section.append(role.wrap);roleFields.push(role.select);
       }
+      const question=form.question?document.createElement('textarea'):null;
+      if(question){question.maxLength=500;question.setAttribute('aria-label','你的问题');section.append(question);}
       async function send(pass){
         const targets=[],choices=[];
         if(!pass){
@@ -47,7 +49,7 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
         }
         section.disabled=true;
         try{
-          await submit(form.kind==='prompt'?{action:'answer',game,scope:form.scope,choice:choices[0]}:{action:'submit',game,scope:form.scope,answer:{targets,roles:choices,pass}});
+          await submit(form.kind==='prompt'?{action:'answer',game,scope:form.scope,choice:choices[0]}:{action:'submit',game,scope:form.scope,answer:{targets,roles:choices,pass,...(question?{question:question.value}:{})}});
           notice.textContent=form.kind==='public'?'已申报，请在桌面公开，等候说书人确认。':'选择已记录。';
         }catch(e){notice.textContent=e.message;}finally{section.disabled=false;}
       }
