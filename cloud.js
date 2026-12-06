@@ -114,7 +114,7 @@ function cloudGateway(db, secret, lobby, actions) {
       if(route==='/api/player') {
         const binding=db.prepare('SELECT seat FROM seats_cloud WHERE game=? AND session=?').get(game,digest(cookie.ct_player||''));
         if(body.game!==undefined && body.game!==game)reject(409,'对局已切换，请刷新');
-        if(!binding) reject(403,'请使用本局的座位邀请链接');
+        if(!binding) reject(403,'当前浏览器没有本局的座位记录。请用入座时的浏览器打开，或联系说书人为原座位生成找回链接。');
         seat=binding.seat;
       } else {
         if(post && body.game!==game) reject(409,'对局已切换，请重新打开面板');

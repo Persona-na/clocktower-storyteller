@@ -4,6 +4,24 @@ if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tut
   document.body.append(panel);
   const find=q=>panel.querySelector(q),select=find('select'),invite=find('input'),draft=find('textarea'),notice=find('[role=status]');
   const button=document.createElement('button');button.textContent='玩家通信';document.querySelector('header').append(button);
+  const rejoin=document.createElement('dialog');
+  rejoin.id='playerRejoin';rejoin.className='room-panel';rejoin.setAttribute('aria-labelledby','rejoinTitle');
+  rejoin.innerHTML='<h2 id="rejoinTitle">玩家回座</h2><p>请用入座时的浏览器打开链接或扫码，自动回到自己的座位。</p><div data-code></div><input readonly aria-label="玩家回座链接"><button data-copy>复制回座链接</button><button data-close>关闭</button><p role="status"></p>';
+  document.body.append(rejoin);
+  const opener=document.createElement('button');opener.textContent='玩家回座';button.before(opener);
+  const link=rejoin.querySelector('input'),feedback=rejoin.querySelector('[role=status]');
+  opener.onclick=()=>{
+    if(!S?.players?.length)return toast('请先创建对局');
+    link.value=new URL('/player',location.origin).href;
+    const qr=qrcode(0,'M');qr.addData(link.value);qr.make();
+    rejoin.querySelector('[data-code]').innerHTML=qr.createSvgTag({cellSize:8,scalable:true,title:'玩家回座二维码'});
+    feedback.textContent='';rejoin.showModal();
+  };
+  rejoin.querySelector('[data-copy]').onclick=async()=>{
+    try{await navigator.clipboard.writeText(link.value);feedback.textContent='回座链接已复制';}
+    catch{link.focus();link.select();feedback.textContent=document.execCommand('copy')?'回座链接已复制':'链接已选中，请手动复制';}
+  };
+  rejoin.querySelector('[data-close]').onclick=()=>rejoin.close();
   let game, timer;
   const seen=new Map();
   let newestSeat;

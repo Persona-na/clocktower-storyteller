@@ -29,3 +29,6 @@
 #actionChoices label{display:inline-flex;align-items:center;gap:.3rem;margin:.25rem}
 #actionChoices select{max-width:100%;min-height:40px}
 #actionChoices input[type=checkbox]{width:auto;margin:0}
+
+#playerRejoin{width:min(390px,92vw);text-align:center}
+#playerRejoin svg{display:block;width:100%;height:auto;shape-rendering:crispEdges}
