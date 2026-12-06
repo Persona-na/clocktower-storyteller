@@ -1,1 +1,23 @@
 .room main{display:grid;grid-template-columns:minmax(0,1fr);max-width:560px;margin:auto;gap:16px;padding:24px 16px}.room header{padding:12px 0}.room a{color:#e8c784}.room input,.room textarea,.room-panel textarea,.room-panel input{box-sizing:border-box;width:100%;margin:6px 0 12px;padding:10px}.room img{width:min(100%,260px);border-radius:12px}.room [hidden],.room-panel[hidden]{display:none}.room p,.room-panel p{white-space:pre-wrap;overflow-wrap:anywhere}.room-panel{max-width:min(580px,92vw);width:100%;max-height:88vh;overflow:auto}.room-panel button{margin:4px}.room-panel label{display:block}.room-panel select{margin:8px}.room textarea,.room-panel textarea{min-height:65px}
+
+/* Seat pages are read on a phone, often with the software keyboard open. */
+.room {
+  min-height: 100svh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.room main { width: 100%; }
+.room main > *, .room form, .room label { min-width: 0; }
+.room #art { display: block; margin: 0 auto 16px; max-height: 38svh; object-fit: contain; }
+.room #art[hidden] { display: none; }
+.room #mail { max-height: 40dvh; overflow-y: auto; }
+.room #mail:empty { display: none; }
+.room #mail p { padding: 8px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 600px) {
+  .room main { gap: 12px; padding: 12px; }
+  .room section { padding: 16px; }
+  .room input, .room textarea { font-size: 16px; }
+  .room form button { width: 100%; min-height: 44px; }
+  .room #landing a { display: inline-flex; align-items: center; min-height: 44px; }
+  .room #rule { line-height: 1.7; }
+}
