@@ -194,7 +194,6 @@ if(document.documentElement.classList.contains('cloud-host')){
         });}finally{received=null;}
         return;
       }
-      if(f.kind==='table'&&f.id!=='nominate'&&!confirm(r.summary+'，确认按桌面情况记录？'))return;
       if(f.kind==='public'&&!confirm(r.summary+'。确认该玩家已在桌面公开此行动？'))return;
       received=receipt;
       try{
@@ -329,6 +328,14 @@ if(document.documentElement.classList.contains('cloud-host')){
         nominateButton.textContent=nominationsOpen()?'提名已开放':'开启提名阶段';
         nominateButton.disabled=nominationsOpen()||S.executed;
         nominateButton.onclick=()=>act(openNominations);
+      }
+      if(S.currentVote&&!S.currentVote.debating&&!$('hostBallotProgress')){
+        const voter=pendingVoters()[0],v=S.currentVote;
+        if(voter){
+          const progress=document.createElement('p');progress.id='hostBallotProgress';
+          progress.textContent='等待 '+voter.seat+' 号投票 · 已投 '+v.votes.length+'/'+voteOrder(v).length+' · 赞同 '+v.votes.filter(x=>x.yes).length+' 票';
+          panel.prepend(progress);
+        }
       }
       if(S.currentVote?.debating){
         const button=document.createElement('button');

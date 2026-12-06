@@ -1,6 +1,6 @@
 function playerActionControls(submit,boxId='actionChoices',statusId='actionStatus'){
   const box=document.getElementById(boxId),notice=document.getElementById(statusId);
-  let previous='';
+  let previous='',sections=new Map();
   function dropdown(label,opts){
     const wrap=document.createElement('label'),select=document.createElement('select');
     wrap.append(label,select);
@@ -9,9 +9,12 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
   }
   return function draw(forms,game){
     const key=JSON.stringify([game,forms]);if(key===previous)return;previous=key;
-    box.replaceChildren();notice.textContent='';
+    const nextSections=new Map();notice.textContent='';
     for(const form of forms){
+      const formKey=JSON.stringify([game,form]),existing=sections.get(formKey);
+      if(existing){nextSections.set(formKey,existing);continue;}
       const section=document.createElement('fieldset'),title=document.createElement('legend');
+      nextSections.set(formKey,section);
       title.textContent=form.label;section.append(title);
       const targetFields=[],roleFields=[];
       const roles=form.roles.map(r=>[r.label,r.id]);
@@ -54,15 +57,18 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
         }catch(e){notice.textContent=e.message;}finally{if(form.id!=='vote'||!recorded)section.disabled=false;}
       }
       if(form.id==='vote'){
-        for(const role of form.roles){
-          const button=document.createElement('button');button.textContent=role.label;
-          button.onclick=()=>send(false,role.id);section.append(button);
+        const buttons=document.createElement('div');buttons.className='ballot-buttons';
+        for(const [id,label] of [['yes','赞同'],['no','不赞同']]){
+          const button=document.createElement('button');button.type='button';button.textContent=label;
+          button.disabled=!form.roles.some(role=>role.id===id);
+          button.onclick=()=>send(false,id);buttons.append(button);
         }
-        box.append(section);continue;
+        section.append(buttons);
+        continue;
       }
       const ok=document.createElement('button');ok.textContent=form.kind==='public'?'申报公开行动':'提交选择';ok.onclick=()=>send(false);section.append(ok);
       if(form.optional){const skip=document.createElement('button');skip.textContent='本夜放弃';skip.onclick=()=>send(true);section.append(skip);}
-      box.append(section);
     }
+    sections=nextSections;box.replaceChildren(...sections.values());
   };
 }

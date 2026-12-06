@@ -40,13 +40,31 @@
     }catch(error){el('feedbackError').textContent=error.message;}
     finally{sendFeedback.disabled=el('closeFeedback').disabled=feedbackText.readOnly=false;}
   };
-  const drawActions=playerActionControls(body=>roomRequest('/api/player',body));
-  const drawNight=playerActionControls(async body=>{
+  const actionDialog=el('playerActionDialog'),openActions=el('openActions');
+  let previousRequired=new Set(),submittedScope=null;
+  openActions.onclick=()=>actionDialog.showModal();
+  el('closeActions').onclick=()=>actionDialog.close();
+  const drawActions=playerActionControls(async body=>{
     await roomRequest('/api/player',body);
-    drawNight([],game);
-    el('nightTurnTitle').textContent='选择已提交';
+    submittedScope=body.scope;
     await refresh();
-  },'nightChoices','nightStatus');
+  });
+  function updateActions(data){
+    const actions=data.actions||[];
+    const required=actions.filter(f=>!['nominate','damsel'].includes(f.id));
+    const next=new Set(required.map(f=>f.scope));
+    const fresh=required.some(f=>!previousRequired.has(f.scope));
+    const available=actions.length>0||data.allowQuestion;
+    el('reply').hidden=!data.allowQuestion;
+    openActions.hidden=!available;
+    const ordered=[...required.filter(f=>f.id==='vote'),...required.filter(f=>f.id!=='vote'),
+      ...actions.filter(f=>!next.has(f.scope))];
+    drawActions(ordered,data.game);
+    if(!available||(previousRequired.size&&!next.size)||(submittedScope&&!required.some(f=>f.scope!==submittedScope))){
+      if(actionDialog.open)actionDialog.close();
+    }else if(fresh&&!actionDialog.open)actionDialog.showModal();
+    previousRequired=next;submittedScope=null;
+  }
   let lastPublic,lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
   let seatKey='',ownName='',lastSeats='',draft=false,saving=false;
   const nickname=el('nickname');
@@ -96,6 +114,7 @@
   el('closeBoard').onclick=()=>dialog.close();
   function hideBoard(){
     if(dialog.open)dialog.close();
+    updateActions({});
     openBoard.hidden=true;el('nightTurn').hidden=true;el('tableFeed').hidden=true;lastPublic=undefined;
     lastBoard=undefined;
   }
@@ -159,9 +178,7 @@
         delay=1200;
         el('nightTurnTitle').textContent=turn?'轮到你行动':data.nightSubmitted?'选择已提交，等待结算':'请等待夜间通知';
       }
-      drawNight(night&&turn?[turn]:[],data.game);
-      drawActions(actions.filter(f=>f.kind!=='night'),data.game);
-      el('reply').hidden=!data.allowQuestion;
+      updateActions(data);
       renderBoard(data);
       const events=data.publicEvents||[],eventKey=JSON.stringify(events);
       if(lastPublic!==eventKey){
