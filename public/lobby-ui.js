@@ -6,6 +6,10 @@ if(document.documentElement.classList.contains('cloud-host')) {
   let room,selectedSeat,drag,refreshing=false,generation=0;
   const ready=r=>r.scripts.length && r.members.every(m=>m.ready);
   function display(next) {
+    if(next.waiting && room?.invite===next.invite && next.version<room.version)return;
+    if(drag && (!next.waiting || room.invite!==next.invite || room.version!==next.version)){
+      stopDrag();toast('候场状态已更新，请重新拖动');
+    }
     if(!next.waiting){
       if($('tableQR').open)$('tableQR').close();
       if(room && !busy){
@@ -29,25 +33,62 @@ if(document.documentElement.classList.contains('cloud-host')) {
       const b=document.createElement('button'),angle=2*Math.PI*(seat-1)/n;
       b.className='waiting-seat';b.dataset.seat=seat;b.dataset.ready=ready;
       b.style.left=(50+44*Math.sin(angle))+'%';b.style.top=(50-44*Math.cos(angle))+'%';
-      b.innerHTML='<strong>'+seat+'号</strong><small>'+(ready?'已准备':'候场中')+'</small>';
-      b.onclick=()=>{if(selectedSeat && selectedSeat!==seat){edit('move',selectedSeat,seat);return;}
+      b.textContent=seat+'号';
+      b.setAttribute('aria-label',seat+'号，'+(ready?'已准备':'未准备'));
+      let suppressClick=false;
+      b.onclick=()=>{if(suppressClick){suppressClick=false;return;}if(selectedSeat && selectedSeat!==seat){edit('move',selectedSeat,seat);return;}
         selectedSeat=selectedSeat===seat?null:seat;
         panel.querySelectorAll('[data-seat]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.seat)===selectedSeat)));
         $('removeMember').disabled=!selectedSeat;};
-      b.onpointerdown=e=>{drag={seat,x:e.clientX,y:e.clientY,version:room.version};};
+      b.onpointerdown=e=>{
+        if(!e.isPrimary || e.button!==0 || drag)return;
+        suppressClick=false;
+        const slots=Array.from($('waitingSeats').children,el=>({el,rect:el.getBoundingClientRect()}));
+        drag={button:b,id:e.pointerId,x:e.clientX,y:e.clientY,slots,moved:false};
+        b.setPointerCapture(e.pointerId);
+      };
+      b.onpointermove=e=>moveDrag(e);
+      b.onpointerup=e=>{
+        if(!drag || drag.id!==e.pointerId)return;
+        moveDrag(e);
+        const target=drag.target;
+        suppressClick=drag.moved;
+        stopDrag();
+        if(target && target!==b)edit('move',seat,Number(target.dataset.seat));
+      };
+      b.onlostpointercapture=b.onpointercancel=e=>{if(drag?.id===e.pointerId)stopDrag();};
       return b;
     }));
   }
-  document.addEventListener('pointercancel',()=>{drag=null;});
-  document.addEventListener('pointerup',e=>{
-    const from=drag;drag=null;
-    if(!from || from.version!==room.version || Math.hypot(e.clientX-from.x,e.clientY-from.y)<6)return;
-    const to=Number(document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-seat]')?.dataset.seat);
-    if(to && to!==from.seat) edit('move',from.seat,to);
-  });
+  function moveDrag(e){
+    if(!drag || e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved && Math.hypot(dx,dy)<5)return;
+    drag.moved=true;
+    drag.button.classList.add('dragging');
+    drag.button.style.translate=dx+'px '+dy+'px';
+    let nearest=null,best=Infinity;
+    for(const {el,rect} of drag.slots){
+      const distance=Math.hypot(e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2);
+      if(distance<=rect.width/2+16 && distance<best){best=distance;nearest=el;}
+    }
+    drag.target?.classList.remove('drop-target');
+    drag.target=nearest;
+    if(nearest!==drag.button)nearest?.classList.add('drop-target');
+  }
+  function stopDrag(){
+    const {target,button,id}=drag;
+    drag=null;
+    target?.classList.remove('drop-target');
+    button.classList.remove('dragging');button.style.translate='';
+    if(button.hasPointerCapture(id))button.releasePointerCapture(id);
+  }
   async function edit(action,from,to){
     generation++;
-    try{display(await roomRequest('/api/lobby',{action,from,to,version:room.version,invite:room.invite}));}
+    try{
+      display(await roomRequest('/api/lobby',{action,from,to,version:room.version,invite:room.invite}));
+      if(action==='move')$('tableHint').textContent=from+'号玩家已移至 '+to+' 号位，其间座次已顺移。';
+    }
     catch(e){toast(e.message);await refresh();}
   }
   async function refresh(){
