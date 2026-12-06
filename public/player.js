@@ -22,13 +22,19 @@
     }else await roomRequest('/api/join',{invite});history.replaceState(null,'','/player');}
   }catch(err){status(err.message);return;}
   const drawActions=playerActionControls(body=>roomRequest('/api/player',body));
+  const drawNight=playerActionControls(async body=>{
+    await roomRequest('/api/player',body);
+    drawNight([],game);
+    el('nightTurnTitle').textContent='选择已提交';
+    await refresh();
+  },'nightChoices','nightStatus');
   let lastPublic,lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
   const dialog=el('scriptBoard'),openBoard=el('openBoard');
   openBoard.onclick=()=>dialog.showModal();
   el('closeBoard').onclick=()=>dialog.close();
   function hideBoard(){
     if(dialog.open)dialog.close();
-    openBoard.hidden=true;el('tableFeed').hidden=true;lastPublic=undefined;
+    openBoard.hidden=true;el('nightTurn').hidden=true;el('tableFeed').hidden=true;lastPublic=undefined;
     lastBoard=undefined;
   }
   function renderBoard(data){
@@ -81,7 +87,15 @@
       if(data.card?.portrait && art.getAttribute('src')!==data.card.portrait)art.src=data.card.portrait;
       el('phase').textContent=data.phase==='ended'?['对局已结束',data.result].filter(Boolean).join(' · '):'第 '+data.round+' 轮 · '+({day:'白天',night:'夜晚'}[data.phase]||'对局');
       if(data.nominationStatus)el('phase').textContent+=' · '+data.nominationStatus;
-      drawActions(data.actions||[],data.game);
+      const actions=data.actions||[],night=data.phase==='night';
+      const turn=actions.find(f=>f.kind==='night');
+      el('nightTurn').hidden=!night;
+      if(night){
+        delay=1200;
+        el('nightTurnTitle').textContent=turn?'轮到你行动':data.nightSubmitted?'选择已提交，等待结算':'请等待夜间通知';
+      }
+      drawNight(night&&turn?[turn]:[],data.game);
+      drawActions(actions.filter(f=>f.kind!=='night'),data.game);
       el('reply').hidden=!data.allowQuestion;
       renderBoard(data);
       const events=data.publicEvents||[],eventKey=JSON.stringify(events);

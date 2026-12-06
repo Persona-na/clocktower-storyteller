@@ -1,5 +1,5 @@
-function playerActionControls(submit){
-  const box=document.getElementById('actionChoices'),notice=document.getElementById('actionStatus');
+function playerActionControls(submit,boxId='actionChoices',statusId='actionStatus'){
+  const box=document.getElementById(boxId),notice=document.getElementById(statusId);
   let previous='';
   function dropdown(label,opts){
     const wrap=document.createElement('label'),select=document.createElement('select');
