@@ -1,6 +1,6 @@
 if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tutorial')){
   const panel=document.createElement('dialog');panel.className='room-panel';
-  panel.innerHTML='<div class="bar"><h2>玩家通信</h2><button data-close>关闭</button></div><label>接收座位<select></select></label><label data-hero hidden>勇者立绘<select data-art><option value="male">男性勇者</option><option value="female">女性勇者</option></select></label><button data-invite>生成新邀请</button><input hidden readonly aria-label="座位邀请链接"><div data-mail></div><label>给该座位的消息<textarea maxlength="2000"></textarea></label><button data-send>发送私信</button><p role="status"></p>';
+  panel.innerHTML='<div class="bar"><h2>玩家通信</h2><button data-close>关闭</button></div><label>接收座位<select></select></label><label data-hero hidden>勇者立绘<select data-art><option value="male">男性勇者</option><option value="female">女性勇者</option></select></label><button data-invite>生成座位找回链接</button><input hidden readonly aria-label="座位邀请链接"><div data-mail></div><label>给该座位的消息<textarea maxlength="2000"></textarea></label><button data-send>发送私信</button><p role="status"></p>';
   document.body.append(panel);
   const find=q=>panel.querySelector(q),select=find('select'),invite=find('input'),draft=find('textarea'),notice=find('[role=status]');
   const button=document.createElement('button');button.textContent='玩家通信';document.querySelector('header').append(button);

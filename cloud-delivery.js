@@ -55,4 +55,7 @@ function initDelivery(db) {
     }
   };
 }
-module.exports={openingCard,publicBoard,initDelivery};
+function eligibleScripts(n) {
+  return Object.keys(scripts).filter(id=>!scripts[id].expanded && n>=scripts[id].min && n<=scripts[id].max);
+}
+module.exports={eligibleScripts,openingCard,publicBoard,initDelivery};

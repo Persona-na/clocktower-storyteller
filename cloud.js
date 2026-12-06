@@ -7,7 +7,7 @@ const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const token = () => crypto.randomBytes(32).toString('base64url');
 const reject = (status, message) => { throw Object.assign(new Error(message), {status}); };
 
-function cloudGateway(db, secret) {
+function cloudGateway(db, secret, lobby) {
   if (secret.length < 32) throw Error('云端管理密钥过短');
   const adminSession = crypto.createHmac('sha256', secret).update('storyteller-session-v1').digest('hex');
   db.exec(`CREATE TABLE IF NOT EXISTS seats_cloud (
@@ -49,8 +49,23 @@ function cloudGateway(db, secret) {
     if (route==='/api/login' && post) {
       const {key}=await input();
       if (typeof key!=='string'||digest(key)!==digest(secret)) reject(403,'登录口令不正确');
+      lobby.host();
       setCookie('ct_admin',adminSession);
       return json({ok:true});
+    }
+    const sessionHash=digest(cookie.ct_player||'');
+    if (route==='/api/lobby') {
+      if (!admin && !post) reject(403,'需要说书人登录');
+      if (!post && req.method==='GET') return json(lobby.view(lobby.host(),null,true));
+      if (!post) reject(405,'请求方式不支持');
+      const body=await input();
+      if(body.action==='open' && admin) return json(lobby.view(lobby.host(true),null,true));
+      if(body.action==='join'){
+        const session=token();
+        if(lobby.join(body.invite,sessionHash,digest(session))) setCookie('ct_player',session);
+        return json({ok:true});
+      }
+      return json(lobby.edit(body,sessionHash,admin && body.action!=='ready'));
     }
     if (route==='/api/join' && post) {
       const {invite}=await input();
@@ -71,6 +86,10 @@ function cloudGateway(db, secret) {
       if(route==='/api/room'&&!admin) reject(403,'需要说书人登录');
       const body=post?await input():{};
       if(!post && req.method!=='GET') reject(405,'请求方式不支持');
+      if(route==='/api/player' && !post){
+        const room=lobby.read();
+        if(room?.members.some(m=>m.session===sessionHash)) return json(lobby.view(room,sessionHash));
+      }
       const state=current();
       if(!state) reject(409,'请先创建对局');
       const game=state.startedSeq;

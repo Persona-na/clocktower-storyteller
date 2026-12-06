@@ -15,8 +15,41 @@ async function test(){
     const session=r=>r.headers.get('set-cookie').split(';')[0];
     assert.equal((await req('/api/game')).status,403);
     const admin=session(await req('/api/login','',{key}));
-    const state={players:[{id:'a',seat:1,role:'drunk',shown:'chef',alignment:'good'},{id:'b',seat:2,role:'imp',shown:'imp',alignment:'evil'}],round:1,phase:'night',effects:[],startedSeq:1};
-    assert.equal((await req('/api/game',admin,{state,expectedRevision:0})).status,200);
+    const state={script:'tb',players:[{id:'a',seat:1,role:'drunk',shown:'chef',alignment:'good'},{id:'b',seat:2,role:'imp',shown:'imp',alignment:'evil'}],round:1,phase:'night',effects:[],startedSeq:1};
+    for(let seat=3;seat<=6;seat++) state.players.push({id:'p'+seat,seat,role:'chef',shown:'chef',alignment:'good'});
+    const lobby=(cookie,body)=>req('/api/lobby',cookie,body);
+    async function fillRoom(){
+      const initial=await (await lobby(admin)).json();
+      assert.equal(initial.members.length,0);
+      const clients=[];
+      for(let i=0;i<6;i++){
+        const join={action:'join',invite:initial.invite};
+        const cookie=session(await lobby('',join));
+        assert.equal((await lobby(cookie,join)).headers.get('set-cookie'),null);
+        const personal=await(await req('/api/player',cookie)).json();
+        assert.equal(personal.seat,i+1);assert(!personal.invite);
+        clients.push(cookie);
+        await lobby(cookie,{action:'ready',ready:true});
+      }
+      const snapshot=await(await lobby(admin)).json();
+      assert.deepEqual(snapshot.scripts,['tb']);
+      const move={...snapshot,action:'move',from:1,to:2};
+      assert.equal((await lobby(clients[0],move)).status,403);
+      const ticket=await(await lobby(admin,move)).json();
+      assert.equal((await lobby(admin,move)).status,409);
+      return {ticket,clients};
+    }
+    const {ticket,clients}=await fillRoom();
+    const start=t=>req('/api/game',admin,{state,expectedRevision:0,lobbyTicket:t});
+    assert.equal((await start()).status,409);
+    await lobby(clients[0],{action:'ready',ready:false});
+    assert.equal((await start(ticket)).status,409);
+    assert.equal((await start(await(await lobby(admin)).json())).status,409);
+    await lobby(clients[0],{action:'ready',ready:true});
+    assert.equal((await start(await(await lobby(admin)).json())).status,200);
+    assert.equal((await(await req('/api/player',clients[0])).json()).seat,2);
+    assert.equal((await lobby('',{action:'join',invite:ticket.invite})).status,403);
+    assert.equal((await(await lobby(admin,{action:'open'})).json()).waiting,false);
     const bind=async seat=>{
       const {invite}=await (await req('/api/room',admin,{action:'invite',game:1,seat})).json();
       const cookie=session(await req('/api/join','',{invite}));
@@ -43,7 +76,10 @@ async function test(){
     assert.equal((await req('/api/inbox',a)).status,403);
     assert.equal((await (await req('/api/inbox',admin)).json())[0].seat,1);
     await bind(1);assert.equal((await req('/api/player',a)).status,403);
-    await req('/api/game',admin,{state:{...state,startedSeq:2},expectedRevision:3});
+    assert.equal((await req('/api/game',admin,{state:{...state,phase:'ended'},expectedRevision:3})).status,200);
+    assert.equal((await(await lobby(admin,{action:'open'})).json()).waiting,true);
+    const next=await fillRoom();
+    assert.equal((await req('/api/game',admin,{state:{...state,startedSeq:2},expectedRevision:4,lobbyTicket:next.ticket})).status,200);
     assert.equal((await req('/api/player',b)).status,403);
     console.log('PASS cloud permissions, invitations, seat isolation, correspondence and game rollover');
   } finally { child.kill();await once(child,'exit');rmSync(dir,{recursive:true,force:true}); }
