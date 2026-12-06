@@ -170,7 +170,7 @@ function cloudGateway(db, secret, lobby, actions) {
       }
       const binding=db.prepare('SELECT card FROM seats_cloud WHERE game=? AND seat=?').get(game,seat);
       const messages=db.prepare('SELECT id,sender,content,image FROM (SELECT id,sender,content,image FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
-      const options=actions.menus(state).filter(f=>f.seat===seat && (state.phase!=='day'||f.kind==='table'||f.directed));
+      const options=actions.menus(state).filter(f=>f.seat===seat && (state.phase!=='day'||f.kind==='table'||f.id==='damsel'||f.directed));
       const pendingScopes=new Set(actions.pending(state).filter(r=>r.seat===seat).map(r=>r.scope));
       const nightSubmitted=state.phase==='night'&&options.some(f=>f.kind==='night'&&pendingScopes.has(f.scope));
       const card=openingCard(state,seat);
@@ -186,7 +186,7 @@ function cloudGateway(db, secret, lobby, actions) {
       }
       const names=new Map(db.prepare('SELECT seat,nickname FROM seats_cloud WHERE game=?').all(game).map(row=>[row.seat,row.nickname]));
       const members=state.players.map(({seat})=>({seat,nickname:names.get(seat)||''})).sort((a,b)=>a.seat-b.seat);
-      return json({members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!f.directed||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
+      return json({members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!(f.directed||f.id==='damsel')||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {

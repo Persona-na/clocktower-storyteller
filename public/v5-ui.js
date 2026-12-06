@@ -72,7 +72,7 @@ function v5DayPanel(){
 }
 function resolveV5Declaration(r,a,q){
  const v=S.currentVote;
-  if(!a?.alive||S.phase!=='day'||S.v5Outcome)throw Error('目前不能处理该行动');
+  if(!a||S.v5Outcome||(r==='damsel'?!['day','night'].includes(S.phase):(!a.alive||S.phase!=='day')))throw Error('目前不能处理该行动');
   if(r==='goblin'){
    if(v?.target!==a.id)throw Error('只能在本人的提名投票期间记录宣称');
    a.v5Goblin=S.round;

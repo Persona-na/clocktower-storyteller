@@ -595,3 +595,10 @@ SCRIPTS.hengxing.boardGuide=[
  ['灯神 · 杂耍艺人与食人族','杂耍艺人在自己的首个白天公开猜测，且当天死于处决时，存活食人族在当夜得知其猜对的数量。'],
  ['本地系统桌规','善良恶魔不发动夜间攻击。角色变化与临时能力所需的通知，按实际触发时机插入夜序。']
 ];
+
+function damselGuessForm(state,player){
+ if(state.script!=='hengxing'||!['day','night'].includes(state.phase)||state.v5DamselSpent||
+    state.v5Outcome||R[player.role]?.[1]!=='m')return null;
+ return {id:'damsel',label:'公开猜测落难少女',seat:player.seat,scope:[state.startedSeq,player.seat,'damsel'].join('/'),
+   kind:'public',min:1,max:1,targets:state.players.map(p=>p.seat),roles:[]};
+}

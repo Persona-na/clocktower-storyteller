@@ -1,4 +1,5 @@
 // The storyteller publishes only player-safe choices from the active rules engine.
+const {damselGuessForm}=require('./cloud-delivery');
 function playerActions(db,autoResolve){
   db.exec(`CREATE TABLE IF NOT EXISTS action_menu_cloud(game INTEGER PRIMARY KEY,revision INTEGER,menu TEXT);
     CREATE TABLE IF NOT EXISTS player_prompt_cloud(id INTEGER PRIMARY KEY,game INTEGER,seat INTEGER,round INTEGER,phase TEXT,label TEXT,options TEXT,answered INTEGER DEFAULT 0);
@@ -8,15 +9,18 @@ function playerActions(db,autoResolve){
   const mail=(game,seat,text)=>db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,'行动记录',text);
   function menus(s){
     const row=db.prepare('SELECT menu FROM action_menu_cloud WHERE game=? AND revision=?').get(s.startedSeq,s.revision);
-    return row?JSON.parse(row.menu):[];
+    const forms=row?JSON.parse(row.menu).filter(f=>f.id!=='damsel'):[];
+    for(const player of s.players||[]){const guess=damselGuessForm(s,player);if(guess)forms.push(guess);}
+    return forms;
   }
   function publish(s,body){
     if(body.game!==s.startedSeq || body.revision!==s.revision)fail('对局已更新');
     if(!Array.isArray(body.forms)||body.forms.length>160)fail('行动选项无效');
     db.prepare('INSERT OR REPLACE INTO action_menu_cloud VALUES(?,?,?)').run(s.startedSeq,s.revision,JSON.stringify(body.forms));
     // Expire choices only after the host has published the new SOP.
+    const available=menus(s);
     for(const r of pending(s)){
-      if(!body.forms.some(f=>f.seat===r.seat && f.scope===r.scope)){
+      if(!available.some(f=>f.seat===r.seat && f.scope===r.scope)){
         db.prepare("UPDATE action_request_cloud SET status='expired' WHERE id=?").run(r.id);
         mail(s.startedSeq,r.seat,r.summary+' · 行动时机已过');
       }
@@ -29,6 +33,10 @@ function playerActions(db,autoResolve){
   function submit(s,seat,b){
     const form=menus(s).find(f=>f.scope===b.scope && f.seat===seat);
     if(!form || form.kind==='question' || b.game!==s.startedSeq)fail('行动时机已变化，请刷新');
+    if(form.id==='damsel'&&(form.directed||s.v5DamselSpent||s.v5Outcome||!['day','night'].includes(s.phase)))
+      fail('当前无法猜测落难少女');
+    if(form.id==='damsel'&&pending(s).some(r=>r.form.id==='damsel'&&r.seat!==seat))
+      fail('已有爪牙提交猜测，请等待说书人确认');
     if(form.id==='nominate'){
       const nominations=s.nominations||[];
       if(s.phase!=='day'||s.executed||s.v5Outcome||s.currentVote||
@@ -59,7 +67,7 @@ function playerActions(db,autoResolve){
     const summary=form.label+(answer.question?' · '+answer.question:'')+(pass?' · 本次放弃':choices.length?' · '+choices.join('、'):'');
     const old=pending(s).find(r=>r.seat===seat&&r.scope===form.scope);
     if(old && JSON.stringify(old.answer)===JSON.stringify(answer))return {automatic:false};
-    if(old&&(form.directed||form.kind==='night'))fail('本步选择已提交，等待说书人处理');
+    if(old&&(form.directed||form.kind==='night'||form.id==='damsel'))fail('本步选择已提交，等待说书人处理');
     if(old)db.prepare("UPDATE action_request_cloud SET status='replaced' WHERE id=?").run(old.id);
     const inserted=db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
       .run(s.startedSeq,seat,form.scope,JSON.stringify(form),JSON.stringify(answer),summary);
@@ -79,7 +87,7 @@ function playerActions(db,autoResolve){
   function publicEvent(e){
     const p=e.payload||{};
     if(e.type==='ability_chosen'&&['slayer','klutz','elementalist'].includes(p.ability))return p.ability;
-    if(e.type==='ability_resolved'&&['psychopath','goblin','damsel'].includes(p.ability))return p.ability;
+    if(e.type==='ability_resolved'&&(['psychopath','goblin'].includes(p.ability)||(p.ability==='damsel'&&p.target!=null)))return p.ability;
     return {juggle_declared:'juggler',bard_declared:'bard',news_published:'paperboy',snowman_guessed:'snowman_guess',potion_used:'potion_'+p.potion}[e.type];
   }
   // Called inside the game-save transaction, before any effects or mail are committed.
