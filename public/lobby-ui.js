@@ -1,12 +1,13 @@
 if(document.documentElement.classList.contains('cloud-host')) {
   const panel=document.createElement('section');
   panel.id='lobby';panel.hidden=true;
-  panel.innerHTML='<header><h1>候场圆桌</h1><button id="shareTable">复制房间链接</button></header><input id="tableLink" aria-label="房间邀请链接" readonly><div class="waiting-table"><div id="tableCount"></div><div id="waitingSeats"></div></div><p id="tableHint" role="status"></p><div class="lobby-actions"><button id="removeMember" disabled>移出选中座位</button><button id="enterSetup" disabled>选择剧本并开局</button></div>';
+  panel.innerHTML='<header><h1>候场圆桌</h1><button id="shareTable">复制邀请链接</button><button id="showTableQR">显示二维码</button></header><dialog id="tableQR" aria-labelledby="qrTitle"><h2 id="qrTitle">扫码入座</h2><div id="qrImage"></div><form method="dialog"><button>关闭</button></form></dialog><input id="tableLink" aria-label="房间邀请链接" readonly><div class="waiting-table"><div id="tableCount"></div><div id="waitingSeats"></div></div><p id="tableHint" role="status"></p><div class="lobby-actions"><button id="removeMember" disabled>移出选中座位</button><button id="enterSetup" disabled>选择剧本并开局</button></div>';
   document.body.prepend(panel);
   let room,selectedSeat,drag,refreshing=false,generation=0;
   const ready=r=>r.scripts.length && r.members.every(m=>m.ready);
   function display(next) {
     if(!next.waiting){
+      if($('tableQR').open)$('tableQR').close();
       if(room && !busy){
         if(!S || S.phase==='ended') {location.reload();return;}
         room=null;panel.hidden=true;document.body.classList.remove('waiting-room');
@@ -17,7 +18,9 @@ if(document.documentElement.classList.contains('cloud-host')) {
     if(window.lobbyTicket && $('setup').open){$('setup').close();toast('候场有变化，请重新确认');}
     window.lobbyTicket=null;selectedSeat=null;
     room=next;panel.hidden=false;document.body.classList.add('waiting-room');
-    $('tableLink').value=location.origin+'/player#room='+room.invite;
+    const link=location.origin+'/player#room='+room.invite;
+    if($('tableLink').value!==link && $('tableQR').open)$('tableQR').close();
+    $('tableLink').value=link;
     const n=room.members.length,count=room.members.filter(m=>m.ready).length;
     $('tableCount').textContent=n?count+' / '+n+' 已准备':'等待玩家入座';
     $('tableHint').textContent=n?'拖动或依次点选两个座位调整顺序。'+(!room.scripts.length?' 当前人数尚无可选剧本。':''):'将同一个房间链接发给所有玩家。';
@@ -55,7 +58,16 @@ if(document.documentElement.classList.contains('cloud-host')) {
     finally{refreshing=false;}
   }
   $('shareTable').onclick=async()=>{try{await navigator.clipboard.writeText($('tableLink').value);toast('房间链接已复制');}
-    catch{$('tableLink').select();}};
+    catch{
+      $('tableLink').focus();$('tableLink').select();
+      toast(document.execCommand('copy')?'房间链接已复制':'链接已选中，请手动复制');
+    }};
+  $('showTableQR').onclick=()=>{
+    const qr=qrcode(0,'M');
+    qr.addData($('tableLink').value);qr.make();
+    $('qrImage').innerHTML=qr.createSvgTag({cellSize:8,scalable:true,title:'本桌玩家邀请二维码'});
+    $('tableQR').showModal();
+  };
   $('removeMember').onclick=()=>{if(selectedSeat && confirm('移出 '+selectedSeat+' 号？'))edit('remove',selectedSeat);};
   $('enterSetup').onclick=()=>{
     if(!room || !ready(room))return;

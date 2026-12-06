@@ -125,7 +125,7 @@ function cloudGateway(db, secret, lobby) {
       }
       const binding=db.prepare('SELECT card FROM seats_cloud WHERE game=? AND seat=?').get(game,seat);
       const messages=db.prepare('SELECT id,sender,content,image FROM (SELECT id,sender,content,image FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
-      return json({seat,round:state.round,phase:state.phase,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),messages,board:publicBoard(state.script)});
+      return json({seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),messages,board:publicBoard(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {

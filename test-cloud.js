@@ -85,7 +85,8 @@ async function test(){
     assert.equal((await req('/api/inbox',a)).status,403);
     assert.equal((await (await req('/api/inbox',admin)).json())[0].seat,1);
     await bind(1);assert.equal((await req('/api/player',a)).status,403);
-    assert.equal((await req('/api/game',admin,{state:{...state,phase:'ended'},expectedRevision:3})).status,200);
+    assert.equal((await req('/api/game',admin,{state:{...state,phase:'ended',result:{result:'未判胜负',reason:'说书人手动结束对局'}},expectedRevision:3})).status,200);
+    assert.equal((await(await req('/api/player',b)).json()).result,'未判胜负');
     assert.equal((await(await lobby(admin,{action:'open'})).json()).waiting,true);
     const next=await fillRoom();
     assert.equal((await req('/api/game',admin,{state:{...state,startedSeq:2},expectedRevision:4,lobbyTicket:next.ticket})).status,200);
