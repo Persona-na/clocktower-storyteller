@@ -51,7 +51,7 @@ function v5DayPanel(){
  const live=opts(q=>q.alive),all=opts();
  $('panel').innerHTML='<h2>讨论与提名</h2><div class="notice">'+(lead?'当前待处决：'+name(p.id)+' · '+lead.total+'票':'当前无人待处决')+'</div>'+(v?'<p>请在圆桌对应座位记录投票。本次门槛 '+v.threshold+' 票。</p>':'<label>提名者<select id="nom">'+live+'</select></label><label>被提名者<select id="target">'+all+'</select></label><button id="nominate">开始提名</button>'+(rps?'<label>精神病患者与提名者猜拳<select id="v5Rps"><option value="">请选择</option><option value="lose">患者猜输</option><option value="safe">患者未输</option></select></label>':'')+'<button class="primary" id="endday">结束白天，处理处决</button>')+
  '<h3>今日提名</h3>'+S.nominations.map(n=>'<p>'+name(n.actor)+' → '+name(n.target)+'：'+n.total+'票</p>').join('')+
- (!v&&!S.executed?jugglerDayMarkup()+savantDayMarkup():'')+'<details><summary>其他日间角色行动</summary><label>行动<select id="v5DayAbility"><option value="psychopath">精神病患者公开选择</option><option value="goblin">哥布林被提名时公开宣称</option><option value="damsel">爪牙公开猜测落难少女</option></select></label><label>宣称者或收件者<select id="v5Actor">'+live+'</select></label><div id="v5DayFields"></div><button id="v5DaySave">结算并记录</button></details>';
+ (!v&&!S.executed?jugglerDayMarkup()+savantDayMarkup():'')+'<details data-local-day><summary>其他日间角色行动</summary><label>行动<select id="v5DayAbility"><option value="psychopath">精神病患者公开选择</option><option value="goblin">哥布林被提名时公开宣称</option><option value="damsel">爪牙公开猜测落难少女</option></select></label><label>宣称者或收件者<select id="v5Actor">'+live+'</select></label><div id="v5DayFields"></div><button id="v5DaySave">结算并记录</button></details>';
  if(!v){
   $('nominate').onclick=()=>act(()=>nominate($('nom').value,$('target').value));
   $('endday').onclick=()=>act(()=>{
@@ -68,8 +68,10 @@ function v5DayPanel(){
   $('v5DayFields').innerHTML=['psychopath','damsel'].includes(r)?'<label>目标<select id="v5DayTarget">'+all+'</select></label>':'<p>当前投票对象必须是宣称者。</p>';
  };
  $('v5DayAbility').onchange=fields;fields();
- $('v5DaySave').onclick=()=>act(()=>{
-  const r=$('v5DayAbility').value,a=v5Player($('v5Actor').value),q=v5Player($('v5DayTarget')?.value);
+ $('v5DaySave').onclick=()=>act(()=>resolveV5Declaration($('v5DayAbility').value,v5Player($('v5Actor').value),v5Player($('v5DayTarget')?.value)));
+}
+function resolveV5Declaration(r,a,q){
+ const v=S.currentVote;
   if(!a?.alive||S.phase!=='day'||S.v5Outcome)throw Error('目前不能处理该行动');
   if(r==='goblin'){
    if(v?.target!==a.id)throw Error('只能在本人的提名投票期间记录宣称');
@@ -85,7 +87,6 @@ function v5DayPanel(){
   v5Check();
   const message=r==='goblin'?name(a.id)+'公开宣称自己是哥布林。':r==='damsel'?name(a.id)+'公开猜测'+name(q.id)+'是落难少女。':name(a.id)+'公开选择了'+name(q.id)+'。';
   pendingResult={title:'公开行动',body:message,copyText:message};
- });
 }
 function v5FearTargetTag(target){
  const sources=S.players.filter(p=>p.v5Fear===target.id&&p.alive&&hasAbility(p,'fearmonger'));

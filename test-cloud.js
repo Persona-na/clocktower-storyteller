@@ -51,6 +51,10 @@ async function test(){
       return {ticket,clients};
     }
     const {ticket,clients}=await fillRoom();
+    const sendFeedback=(cookie,text)=>req('/api/feedback',cookie,{text,seat:99});
+    assert.equal((await sendFeedback('','意见')).status,403);
+    assert.equal((await sendFeedback(clients[0],'  ')).status,400);
+    assert.equal((await sendFeedback(clients[0],' 候场建议 ')).status,200);
     const start=t=>req('/api/game',admin,{state,expectedRevision:0,lobbyTicket:t});
     assert.equal((await start()).status,409);
     await lobby(clients[0],{action:'ready',ready:false});
@@ -61,6 +65,14 @@ async function test(){
     assert.equal((await(await req('/api/player',clients[0])).json()).seat,2);
     assert.equal((await lobby('',{action:'join',invite:ticket.invite})).status,403);
     assert.equal((await(await lobby(admin,{action:'open'})).json()).waiting,false);
+    assert.equal((await sendFeedback(clients[1],'对局建议')).status,200);
+    const feedbackDb=new (require('node:sqlite').DatabaseSync)(join(dir,'db'),{readOnly:true});
+    assert.deepEqual(feedbackDb.prepare('SELECT game,seat,phase,content FROM player_feedback_cloud ORDER BY id').all().map(row=>({...row})),[
+      {game:null,seat:2,phase:'waiting',content:'候场建议'},
+      {game:1,seat:1,phase:'night',content:'对局建议'}
+    ]);
+    feedbackDb.close();
+    assert.doesNotMatch(JSON.stringify(await(await req('/api/player',clients[0])).json()),/候场建议|对局建议/);
     const roster=async cookie=>(await(await req('/api/player',cookie)).json()).members;
     assert.deepEqual((await roster(clients[1]))[1],{seat:2,nickname:'一二三四五👩‍🚀'});
     assert.equal((await req('/api/player',clients[0],{action:'nickname',game:1,seat:1,nickname:'夜鸦'})).status,200);
