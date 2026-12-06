@@ -6,15 +6,24 @@ const catalog = vm.createContext({});
 for (const file of ['catalog.js','sword-rules.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'public',file),'utf8'),catalog);
 }
-const {scripts,roles,rules,sword,portrait} = vm.runInContext(
-  '({scripts:SCRIPTS,roles:R,rules:PLAYER_RULES.roles,sword:SWORD_ROLES,portrait:portraitForRole})',catalog
+const {scripts,roles,portrait} = vm.runInContext(
+  '({scripts:SCRIPTS,roles:R,portrait:portraitForRole})',catalog
 );
+const boardTexts=require('./player-board-text.json');
+const asylumBoard=new Map(require('./fixtures/asylum-v1.1.1.json').map(row=>[row.name,row]));
+function boardText(script,role){
+  if(script==='asylum'){
+    const row=asylumBoard.get(role==='hermit'?'隐士':roles[role]?.[0]);
+    if(row?.ability)return {name:row.name,rule:row.ability};
+  }
+  return (script==='sword'&&boardTexts.sword[role])||boardTexts.official[role];
+}
 function roleCard(script, role) {
   if (!roles[role] || !scripts[script]) return null;
-  const rule = script==='sword' ? sword[role]?.[2] : (scripts[script].playerRules?.[role]||rules[role])?.text;
-  if (!rule) return null;
-  const image = portrait(role,script);
-  return {name:roles[role][0],rule,portrait:image.replace(/^portraits\/(.*)\.png$/,'seat-art/$1.webp')};
+  const text=boardText(script,role);
+  if (!text) return null;
+  const image=portrait(role,script);
+  return {...text,portrait:image.replace(/^portraits\/(.*)\.png$/,'seat-art/$1.webp')};
 }
 function openingCard(state, seat) {
   const start = state.events?.find(e=>e.seq===state.startedSeq && e.type==='game_started');
@@ -34,7 +43,7 @@ function publicBoardGuide(id='tb') {
   const script=scripts[id];
   if(!script)return null;
   const special={evilinfo:'邪恶初始信息',minioninfo:'爪牙初始信息',demoninfo:'恶魔初始信息'};
-  const order=list=>list.map(role=>special[role]||roles[role][0]).join(' → ');
+  const order=list=>list.map(role=>special[role]||boardText(id,role)?.name||roles[role][0]).join(' → ');
   return {name:script.name, notes:[
     ['首夜',order(script.first)],['其他夜晚',order(script.other)],
     ...(script.fabled||[]).map(f=>[f.name,f.text]),...(script.boardGuide||[])

@@ -5,6 +5,15 @@ function swordNightPanel(t){
  if(t.r==="voyager")return questGrant(t);
  if(t.r==="apothecary")return potionGrantPanel(t);
  const {r,p}=t,[min,max]=swordTargetRange(r,p);
+ if(r==='berserker'&&location.pathname==='/host'&&S.berserkerOffer?.key===t.key){
+  $('panel').innerHTML='<h2>'+esc(swordHeading(t))+'</h2><p>已告知'+esc(R[S.berserkerOffer.role][0])+'，等待玩家决定是否让他死亡。</p><select id="berserkerDecision" disabled><option value="">等待玩家</option><option value="yes">是</option><option value="no">否</option></select><button id="swResolve" disabled>确认并结算</button>';
+  $('swResolve').onclick=()=>act(()=>{
+   const choice=$('berserkerDecision').value;
+   if(!['yes','no'].includes(choice))throw Error('等待狂战士决定');
+   swordResolve(t,[],0,'',false,choice);
+  });
+  return;
+ }
  const hint=r==='hexmage'?'结算首次提名锁定的 '+name(t.target)+'。无需唤醒黑魔法师。':r==='sacrifice'?'向恶魔展示魔典；恶魔可以放弃。':SWORD_ROLES[r]?.[2]||'仅向该玩家展示其私密信息。';
  const field=['voyager','apothecary'].includes(r);
  $('panel').innerHTML='<small>第 '+S.round+' 夜 · 说书人</small><h2>'+esc(swordHeading(t))+'</h2><p>'+esc(hint)+'</p>'+
@@ -31,7 +40,18 @@ function swordNightPanel(t){
   }catch(e){$('swChoices').textContent=e.message;$('swResolve').disabled=true}
  }
  if(max)$('swSeats').oninput=update;update();
- $('swResolve').onclick=()=>act(()=>swordResolve(t,ids(),Number($('swInfo')?.value||0),$('swNote')?.value,false));
+ $('swResolve').onclick=()=>act(()=>{
+  const index=Number($('swInfo')?.value||0);
+  if(r==='berserker'&&location.pathname==='/host'){
+   const info=swordInfo(t,[])[index];
+   if(info){
+    S.berserkerOffer={key:t.key,role:info.data};
+    event('information_delivered',{recipient:p.id,ability:r,content:info.text});
+    return;
+   }
+  }
+  swordResolve(t,ids(),index,$('swNote')?.value,false);
+ });
  if($('swPass'))$('swPass').onclick=()=>act(()=>swordResolve(t,[],0,'',true));
 }
 function swordCustom(p,r){

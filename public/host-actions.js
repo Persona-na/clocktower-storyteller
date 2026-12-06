@@ -20,7 +20,7 @@ if(document.documentElement.classList.contains('cloud-host')){
         const context=kind==='night'?S.revision:id==='goblin'||id==='potion_repeat'||id==='vote'||id==='nominate'?(v?.target||'')+'-'+S.nominations.length:'';
         const scope=[S.startedSeq,S.round,S.phase,p.seat,id,context].join('/');
         if(events.some(e=>e.type==='player_action_confirmed'&&e.payload.scope===scope))return;
-        out.push({id,label,seat:p.seat,scope,kind,min,max,targets:all,roles:[],...options});
+        out.push({id,label,seat:p.seat,scope,kind,min,max,targets:all,roles:[],...(kind==='night'?{binding:{ability:night.r,actor:night.p.id}}:{}),...options});
       }
       if(discussion && p.alive && nominationsOpen() && $('nominate') && !S.nominations.some(n=>n.actor===p.id)){
         const available=S.players.filter(q=>!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
@@ -52,6 +52,14 @@ if(document.documentElement.classList.contains('cloud-host')){
         if(k==='repeat'?S.phase==='day'&&v&&!v.votes.length&&!v.potionFirst:k==='reroll'?!v:S.phase==='day'&&!v&&(k!=='revive'||dead.length))
           add('potion_'+k,SWORD_POTIONS[k].name,k==='revive'?1:0,k==='revive'?1:0,{kind:k==='reroll'?'private':'public',targets:k==='revive'?dead:[]});
       }
+      if(night?.r==='sacrifice'){
+        if(p.id===S.players.find(isDemon)?.id)add('night','是否查看魔典',0,0,{kind:'night',optional:true});
+        continue;
+      }
+      if(night?.r==='berserker'&&night.p.id===p.id&&S.berserkerOffer?.key===night.key){
+        add('night','是否让已告知的爪牙角色死亡',0,0,{kind:'night',roles:[{id:'yes',label:'是'},{id:'no',label:'否'}]});
+        continue;
+      }
       if(night && ['barber_swap','v5_barber','as_doll'].includes(night.r)){
         const acting=night.r==='barber_swap'?$('barberDemon')?.value:night.p?.id;
         if(p.id===acting&&R[identity]?.[1]==='d'){
@@ -63,14 +71,22 @@ if(document.documentElement.classList.contains('cloud-host')){
       if(!night || night.p?.id!==p.id)continue;
       const r=night.r;
       const apparent=['v5_lunatic_pick','lunatic_attack'].includes(r)?identity:r==='v5_host_setup'?'lleech':r;
-      if(!known(apparent))continue;
+      const inherited=hasAbility(p,r)||p.simulatedGained===r;
+      if(!known(apparent)&&!inherited)continue;
       // These are player choices. ST-owned selections (e.g. the Evil Twin's twin) stay private.
       const targetRoles=['fortune','raven','butler','monk','poisoner','imp','dreamer','seamstress','snakecharmer','witch','cerenovus','pithag','fanggu','vigormortis','nodashii','vortox','sailor','chambermaid','lleech','devilsadvocate','fearmonger','huntsman','pukka','exorcist','innkeeper','mercenary','wiccan','priest','hydra','overlord','shadowblade','unspeakable'];
       if(!targetRoles.includes(apparent)&&apparent!=='philosopher')continue;
       const [min,max]=scriptId()==='sword'?swordTargetRange(r,p):[needTargets(r),needTargets(r)];
-      const roles=['philosopher','pithag','cerenovus'].includes(r)?pool().filter(q=>r==='pithag'||['t','o'].includes(R[q.id][1])):[];
-      const targets=apparent==='sailor'?S.players.filter(q=>q.alive||q.diedNight===S.round).map(q=>q.seat):['butler','monk','dreamer','seamstress','priest','chambermaid','exorcist'].includes(apparent)?all.filter(n=>n!==p.seat):all;
-      add('night',R[apparent][0]+' · 今夜选择',min,max,{kind:'night',targets,roles,optional:!!($('pass')||$('v5Pass')||$('swPass')||$('asPass')||$('asylumPass'))});
+      const roles=['philosopher','pithag','cerenovus'].includes(r)?pool().filter(q=>(r==='pithag'||['t','o'].includes(R[q.id][1]))&&!(isV5()&&r==='philosopher'&&q.id===r)):[];
+      const publicAlive=q=>q.alive||q.diedNight===S.round;
+      const targets=S.players.filter(q=>{
+        if(['sailor','snakecharmer','chambermaid','huntsman','devilsadvocate','wiccan'].includes(apparent)&&!publicAlive(q))return false;
+        if(['butler','monk','dreamer','seamstress','priest','chambermaid'].includes(apparent)&&q===p)return false;
+        if(apparent==='exorcist'&&p.exorcistLast?.round===S.round-1&&p.exorcistLast.target===q.id)return false;
+        if(apparent==='devilsadvocate'&&p.v5LastDANight===S.round-1&&p.v5LastDA===q.id)return false;
+        return true;
+      }).map(q=>q.seat);
+      add('night',known(apparent)?R[apparent][0]+' · 今夜选择':'今夜选择',min,max,{kind:'night',targets,roles,optional:!!($('pass')||$('v5Pass')||$('swPass')||$('asPass')||$('asylumPass'))});
     }
     return out;
   }
@@ -94,14 +110,15 @@ if(document.documentElement.classList.contains('cloud-host')){
         const resolveButton=$('resolve')||$('swResolve');if(resolveButton)resolveButton.disabled=false;
         const input=$('seatInput')||$('swSeats');
         if(input){input.value=r.answer.targets.join(',');input.dispatchEvent(new Event('input'));}
-        if(roles.length)select($('infoChoice')?'infoChoice':$('v5Choice')?'v5Choice':'asChoice',roles[0]);
+        const roleSelect=$('berserkerDecision')||$('infoChoice')||$('v5Choice')||$('asChoice');
+        if(roles.length){select(roleSelect.id,roles[0]);roleSelect.disabled=true;}
         const button=$('resolve')||$('swResolve');if(!button||button.disabled)throw Error('目标当前不可用，请退回玩家重选');
         const original=button.onclick;
         if(!button.dataset.receipt){
           button.dataset.receipt='1';button.onclick=()=>{
             const expected=button.playerChoice;
             if(input && input.value.trim()!==expected.targets.join(','))return toast('当前目标与玩家申报不符，请重新采用或退回');
-            if(expected.roles.length && ($('infoChoice')||$('v5Choice'))?.value!==expected.roles[0])return toast('当前角色与玩家申报不符');
+            if(expected.roles.length && roleSelect?.value!==expected.roles[0])return toast('当前角色与玩家申报不符');
             received=button.actionReceipt;try{return original();}finally{received=null;}
           };
         }
