@@ -184,14 +184,33 @@ if(document.documentElement.classList.contains('cloud-host')){
     showWorkbench(form&&(!request||request.answer.pass),active.length);
     const key=JSON.stringify(active.map(r=>r.id));if(signature===key)return;signature=key;
     requests.replaceChildren();
+    panel.querySelectorAll('[data-request-detail]').forEach(el=>el.remove());
     for(const r of active){
-      if(r.form.kind==='night'&&!r.answer.pass)apply(r);
+      const no=document.createElement('button');no.textContent='退回重选';
+      no.onclick=async()=>{try{await roomRequest('/api/action-queue',{game:S.startedSeq,id:r.id});await sync();}catch(e){toast(e.message);}};
+      if(r.form.kind==='night'&&!r.answer.pass){
+        apply(r);
+        const confirmButton=$('resolve')||$('swResolve');
+        const summary=document.createElement('p');
+        summary.dataset.requestDetail='';
+        const choices=[...r.answer.targets.map(n=>n+'号'),...r.answer.roles.map(id=>r.form.roles.find(o=>o.id===id)?.label)].filter(Boolean);
+        summary.textContent=choices.length?'玩家已选择：'+choices.join('、'):'玩家已提交';
+        panel.querySelector('h2')?.after(summary);
+        const input=$('seatInput')||$('swSeats');
+        if(input?.closest('label'))input.closest('label').hidden=true;
+        if($('applySeats'))$('applySeats').hidden=true;
+        if(r.answer.roles.length){
+          const selected=$('berserkerDecision')||$('infoChoice')||$('v5Choice')||$('asChoice');
+          if(selected)(selected.closest('label')||selected).hidden=true;
+        }
+        if(confirmButton){no.dataset.requestDetail='';confirmButton.after(no);}
+        else{no.dataset.requestDetail='';summary.after(no);}
+        continue;
+      }
       const line=document.createElement('p');line.textContent=r.seat+'号 · '+r.summary+' ';
-      const ok=document.createElement('button');ok.textContent=r.form.kind==='public'?'确认已公开并结算':r.form.kind==='night'?(r.answer.pass?'确认本夜放弃':'查看待确认行动'):r.form.id==='nominate'?'处理提名触发的裁定':'确认处理';
-      ok.onclick=()=>apply(r);
-      const no=document.createElement('button');no.textContent='退回重选';no.onclick=async()=>{try{await roomRequest('/api/action-queue',{game:S.startedSeq,id:r.id});await sync();}catch(e){toast(e.message);}};
-      if(r.form.kind!=='night'||r.answer.pass)line.append(ok);
-      line.append(no);requests.append(line);
+      const ok=document.createElement('button');
+      ok.textContent=r.form.kind==='night'?'确认本夜放弃':r.form.kind==='public'?'确认已公开并结算':r.form.id==='nominate'?'处理提名触发的裁定':'确认处理';
+      ok.onclick=()=>apply(r);line.append(ok,no);requests.append(line);
     }
   }
   async function sync(){

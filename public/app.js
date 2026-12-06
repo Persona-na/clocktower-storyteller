@@ -64,7 +64,7 @@ function sharedNightPanel(t){
  (caution?'<p class="notice">'+caution+'</p>':'')+
  (barber?abilityActorControl('barberDemon',isV5()?[t.p]:S.players.filter(p=>isDemon(p)&&p.alive),'无存活恶魔'):'')+
  (need?'<label>目标座位号<input id="seatInput" placeholder="'+(need===2?'例如 2,5':'例如 3')+'"></label><button id="applySeats">更新目标与信息选项</button>':'')+
- '<div id="informationChoices"></div><label>说书人备注<textarea id="note"></textarea></label><button id="resolve" class="primary">确认执行并记录</button>'+
+ '<div id="informationChoices"></div><button id="resolve" class="primary">确认执行并记录</button>'+
  (optional?'<button id="pass">今晚不使用</button>':'')+'<ol>'+queue.map(q=>'<li>'+esc(heading(q))+'</li>').join('')+'</ol>';
  function read(){
   if(taskList()[0]?.key!==t.key)throw Error('夜间步骤已变化，请按当前顺序操作');
@@ -102,11 +102,11 @@ function sharedNightPanel(t){
  if(barber)$('barberDemon').onchange=update;
  if(need){$('seatInput').value=targets.map(id=>S.players.find(p=>p.id===id)?.seat).join(',');$('seatInput').oninput=update;$('applySeats').onclick=update}
  $('resolve').onclick=()=>act(()=>{
-  const {ids,choice}=chosen(),note=$('note').value.trim();
+  const {ids,choice}=chosen();
   if(r==='barber_swap')t.pending.demon=$('barberDemon').value;
-  if(script==='sword')return swordResolve(t,ids,Number(choice?.value||0),note,false);
-  if(isV5())return v5Resolve(t,ids,choice?.value,false,note);
-  return resolveNight(t,ids,choice,note);
+  if(script==='sword')return swordResolve(t,ids,Number(choice?.value||0),'',false);
+  if(isV5())return v5Resolve(t,ids,choice?.value,false);
+  return resolveNight(t,ids,choice);
  });
  if(optional)$('pass').onclick=()=>act(()=>script==='sword'?swordResolve(t,[],0,'',true):isV5()?v5Resolve(t,[],undefined,true):skipSVTask(t));
  update();
@@ -117,9 +117,9 @@ function nightPanel(t){
  if(['lunatic_setup','v5_lunatic_start'].includes(t?.r))return lunaticSetupPanel(t);if(t&&sharedNightRoles.has(t.r)&&!isExpandedScript())return sharedNightPanel(t);if(scriptId()==="sword"&&t)return swordNightPanel(t);if(isV5()&&t)return v5NightPanel(t);if(isAsylum()&&t){asylumNightPanel(t);return}if(isExpandedScript()&&t&&t.r!=='evilinfo'){extraNightPanel(t);return}if(scriptId()==='sv'&&t&&t.r!=='evilinfo'){svNightPanel(t);return}if(t?.r==='evilinfo'){evilPanel();return}if(!t){$('panel').innerHTML='<h2>夜间行动完成</h2><p>确认所有人已闭眼，准备宣布死亡。</p><button class="primary" id="dawn">进入白天</button>';$('dawn').onclick=()=>act(()=>{S.phase='day';S.nominations=[];S.currentVote=null;S.executed=false;S.abnormal=[];for(const q of S.pending||[])if(q.kind==='klutz')q.knownDead=true;clearDawnEffects();if(scriptId()==='sword'&&S.globalPoisonDawn){delete S.globalPoisonDawn;swordRefresh();swordCheck()}event('phase_changed',{to:'day',deaths:S.players.filter(p=>p.diedNight===S.round).map(p=>p.id)});const announcement=dawnAnnouncement();pendingResult={title:'黎明 · 公开播报',body:announcement,copyText:announcement}});return}
 const hints={poisoner:'输入一名玩家的座位号。确认后立即中毒，影响今晚与明天的能力。',monk:'输入另一名玩家的座位号，保护其免受今晚恶魔影响。',imp:'输入目标座位号，可以选自己或死者。',fortune:'输入两名不同玩家的座位号，例如 2,5；再选择可告知的信息。',butler:'输入另一名玩家的座位号作为主人。',raven:'你于今晚死亡，因此触发守鸦人。输入一名玩家的座位号（可以是死者），选择可告知的角色。',spy:'让间谍查看魔典后确认。',evilinfo:'分开唤醒爪牙与恶魔，按各自范围告知信息。'};
 const need=needTargets(t.r),unreliable=t.p&&(t.p.role==='drunk'||poison(t.p));
-$('panel').innerHTML=`<small>夜间 SOP · 剩余 ${taskList().length} 步</small><h2>${t.p?esc(name(t.p.id))+' · '+R[t.r][0]:'邪恶初始信息'}</h2><p>${hints[t.r]||'从规则允许的信息中选择，向玩家展示后确认。'}</p>${unreliable?'<div class="notice">醉酒或中毒：表面行动照常，真实能力不生效。信息允许为真或假。</div>':''}${need?`<label>目标座位号<input id="seatInput" inputmode="numeric" placeholder="${need===2?'例如 2,5':'例如 3'}" value="${targets.map(id=>S.players.find(p=>p.id===id)?.seat).join(',')}"></label><button id="applySeats">更新目标与信息选项</button>`:''}<div id="informationChoices"></div><label>裁定备注（可选）<textarea id="note"></textarea></label><button class="primary" id="resolve">确认执行并记录</button><ol>${taskList().map(x=>`<li>${x.p?esc(name(x.p.id))+' · '+R[x.r][0]:'邪恶初始信息'}</li>`).join('')}</ol>`;
+$('panel').innerHTML=`<small>夜间 SOP · 剩余 ${taskList().length} 步</small><h2>${t.p?esc(name(t.p.id))+' · '+R[t.r][0]:'邪恶初始信息'}</h2><p>${hints[t.r]||'从规则允许的信息中选择，向玩家展示后确认。'}</p>${unreliable?'<div class="notice">醉酒或中毒：表面行动照常，真实能力不生效。信息允许为真或假。</div>':''}${need?`<label>目标座位号<input id="seatInput" inputmode="numeric" placeholder="${need===2?'例如 2,5':'例如 3'}" value="${targets.map(id=>S.players.find(p=>p.id===id)?.seat).join(',')}"></label><button id="applySeats">更新目标与信息选项</button>`:''}<div id="informationChoices"></div><button class="primary" id="resolve">确认执行并记录</button><ol>${taskList().map(x=>`<li>${x.p?esc(name(x.p.id))+' · '+R[x.r][0]:'邪恶初始信息'}</li>`).join('')}</ol>`;
 if(need){$('seatInput').oninput=()=>updateInformation(t);$('applySeats').onclick=()=>{try{targets=parseSeats($('seatInput').value,S.players,need,t.p,['monk','butler'].includes(t.r));updateInformation(t)}catch(e){toast(e.message)}}}updateInformation(t);
-$('resolve').onclick=()=>act(()=>{if(need)targets=parseSeats($('seatInput').value,S.players,need,t.p,['monk','butler'].includes(t.r));const choices=informationOptions(t,targets),choice=choices.find(o=>o.value===$('infoChoice')?.value);if(choices.length&&!choice)throw Error('请选择本次要提供的信息');if(['fortune','raven'].includes(t.r)&&!choice)throw Error('先输入合法目标，再选择信息');resolveNight(t,targets,choice,$('note').value.trim())});
+$('resolve').onclick=()=>act(()=>{if(need)targets=parseSeats($('seatInput').value,S.players,need,t.p,['monk','butler'].includes(t.r));const choices=informationOptions(t,targets),choice=choices.find(o=>o.value===$('infoChoice')?.value);if(choices.length&&!choice)throw Error('请选择本次要提供的信息');if(['fortune','raven'].includes(t.r)&&!choice)throw Error('先输入合法目标，再选择信息');resolveNight(t,targets,choice)});
 }
 function updateInformation(t){let ids=[];try{ids=needTargets(t.r)?parseSeats($('seatInput').value,S.players,needTargets(t.r),t.p,['monk','butler'].includes(t.r)):[];targets=ids}catch(e){$('informationChoices').innerHTML='<p>'+esc(e.message)+'</p>';return}const choices=informationOptions(t,ids);$('informationChoices').innerHTML=choices.length?`<label>可告知的信息（${choices.length}项）<select id="infoChoice">${choices.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></label><div class="notice" id="choiceReason"></div>`:'<p>本步骤将根据目标直接更新场上状态。</p>';if(choices.length){const reason=()=>{$('choiceReason').textContent=choices.find(o=>o.value===$('infoChoice').value)?.reason||''};$('infoChoice').onchange=reason;reason()}}
 function resolveNight(t,ids,choice,note=''){if(isAsylum())return asylumResolveNight(t,ids,choice,note);if(isExpandedScript())return extraResolveNight(t,ids,choice,note);if(scriptId()==='sv')return svResolveNight(t,ids,choice,note);const r=t.r,ps=ids.map(id=>S.players.find(p=>p.id===id));if(r==='raven'&&!taskList().some(x=>x.key===t.key))throw Error('守鸦人仅在当晚死亡后行动，且不能重复结算');if(ids.length!==needTargets(r))throw Error('目标数量错误');if(['monk','butler'].includes(r)&&ps[0].id===t.p.id)throw Error('不能选择自己');const legal=informationOptions(t,ids);if(legal.length&&!legal.some(o=>o.value===choice?.value))throw Error('该信息已不符合当前场面，请重新选择');event('ability_chosen',{actor:t.p?.id,ability:r,targets:[...ids]});const ok=!!(t.p&&(valid(t.p)||(r==='raven'&&t.p.role==='raven'&&!poison(t.p))));

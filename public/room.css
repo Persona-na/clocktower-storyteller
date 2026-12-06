@@ -49,3 +49,5 @@
 .cloud-host [aria-label="玩家待处理行动"]>#panel>small:first-child,
 .cloud-host [aria-label="玩家待处理行动"]>#panel>ol,
 .cloud-host #panel.await-night-choice>:not(#asylumWard):not([data-night-tool]){display:none}
+
+.cloud-host #panel [hidden]{display:none!important}
