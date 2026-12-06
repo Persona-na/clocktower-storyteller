@@ -32,3 +32,15 @@
 
 #playerRejoin{width:min(390px,92vw);text-align:center}
 #playerRejoin svg{display:block;width:100%;height:auto;shape-rendering:crispEdges}
+
+.room header{flex-wrap:wrap;gap:8px}.room header h1{margin-right:auto}
+#scriptBoard{width:min(560px,94vw);max-height:88dvh;padding:0;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:14px}
+#scriptBoard[open]{display:flex;flex-direction:column}
+#scriptBoard::backdrop{background:rgba(6,10,16,.75)}
+.board-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:12px 16px}
+.board-heading h2{margin:0}.board-heading button{min-height:44px}
+.board-content{overflow:auto;overscroll-behavior:contain;padding:0 16px 12px}
+.board-content h3{margin:18px 0 8px;color:var(--gold)}
+.board-content p{line-height:1.7}
+
+#tableEvents{max-height:32dvh;overflow:auto}#tableEvents p+p{border-top:1px solid var(--line);padding-top:8px}
