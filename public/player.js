@@ -22,7 +22,34 @@
     }else await roomRequest('/api/join',{invite});history.replaceState(null,'','/player');}
   }catch(err){status(err.message);return;}
   const drawActions=playerActionControls(body=>roomRequest('/api/player',body));
-  let lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
+  let lastPublic,lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
+  const dialog=el('scriptBoard'),openBoard=el('openBoard');
+  openBoard.onclick=()=>dialog.showModal();
+  el('closeBoard').onclick=()=>dialog.close();
+  function hideBoard(){
+    if(dialog.open)dialog.close();
+    openBoard.hidden=true;el('tableFeed').hidden=true;lastPublic=undefined;
+    lastBoard=undefined;
+  }
+  function renderBoard(data){
+    const key=JSON.stringify([data.boardGuide,data.board]);
+    if(key===lastBoard)return;
+    const list=el('roleList'),guide=data.boardGuide;
+    const item=(tag,text)=>{
+      const node=document.createElement(tag);node.textContent=text;return node;
+    };
+    list.replaceChildren();
+    el('boardTitle').textContent=(guide?.name||'本局')+' · 角色板';
+    for(const [type,label] of Object.entries({t:'镇民',o:'外来者',m:'爪牙',d:'恶魔'})){
+      const group=data.board.filter(role=>role.type===type);
+      if(!group.length)continue;
+      list.append(item('h3',label));
+      for(const role of group)list.append(item('strong',role.name),item('p',role.rule));
+    }
+    for(const [label,text] of guide?.notes||[])list.append(item('h3',label),item('p',text));
+    list.scrollTop=0;
+    openBoard.hidden=false;lastBoard=key;
+  }
   refreshButton.onclick=()=>refresh(true);
   el('toggleReady').onclick=async()=>{
     if(sending)return;sending=true;el('toggleReady').disabled=true;
@@ -30,6 +57,7 @@
     catch(err){status(err.message);}finally{sending=false;el('toggleReady').disabled=false;}
   };
   function showWaiting(data){
+    hideBoard();
     ready=data.members[data.seat-1].ready;
     el('waiting').hidden=false;el('seat').hidden=el('chat').hidden=true;
     el('heading').textContent='候场圆桌';el('mySeat').textContent='你是 '+data.seat+' 号';
@@ -44,7 +72,7 @@
     try{
       const data=await roomRequest('/api/player');
       if(data.waiting){if(!sending)showWaiting(data);delay=2000;game=undefined;if(manual)status('已刷新');return;}
-      if(game!==data.game){el('message').value='';game=data.game;}
+      if(game!==data.game){hideBoard();el('message').value='';game=data.game;}
       el('waiting').hidden=true;
       el('heading').textContent=data.seat+' 号座位';
       el('identity').textContent=data.card?.name||'等待说书人分发身份';
@@ -54,12 +82,20 @@
       el('phase').textContent=data.phase==='ended'?['对局已结束',data.result].filter(Boolean).join(' · '):'第 '+data.round+' 轮 · '+({day:'白天',night:'夜晚'}[data.phase]||'对局');
       drawActions(data.actions||[],data.game);
       el('reply').hidden=!data.allowQuestion;
-      const board=JSON.stringify(data.board),mail=JSON.stringify(data.messages);
-      if(board!==lastBoard){lastBoard=board;el('roleList').replaceChildren(...data.board.map(c=>{const p=document.createElement('p');p.textContent=c.name+' · '+c.rule;return p;}));}
-      if(mail!==lastMail){lastMail=mail;showRoomMail(el('mail'),data.messages);}el('seat').hidden=el('chat').hidden=false;status(manual?'已刷新':'');
+      renderBoard(data);
+      const events=data.publicEvents||[],eventKey=JSON.stringify(events);
+      if(lastPublic!==eventKey){
+        el('tableEvents').replaceChildren(...events.map(e=>{
+          const p=document.createElement('p');p.textContent='第 '+e.round+' 轮 · '+e.text;return p;
+        }));
+        el('tableFeed').hidden=!events.length;
+        lastPublic=eventKey;
+      }
+      const mail=JSON.stringify(data.messages);
+      if(mail!==lastMail){lastMail=mail;showRoomMail(el('mail'),data.messages.filter(m=>m.sender!=='公开播报'));}el('seat').hidden=el('chat').hidden=false;status(manual?'已刷新':'');
     }catch(err){
       status(err.message);
-      if([403,409].includes(err.status)){el('waiting').hidden=el('seat').hidden=el('chat').hidden=true;el('heading').textContent='当前未入座';delay=0;return;}
+      if([403,409].includes(err.status)){hideBoard();el('waiting').hidden=el('seat').hidden=el('chat').hidden=true;el('heading').textContent='当前未入座';delay=0;return;}
     }finally{loading=false;refreshButton.disabled=false;if(delay)timer=setTimeout(refresh,delay);}
 
   }

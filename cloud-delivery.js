@@ -27,8 +27,54 @@ function openingCard(state, seat) {
 function publicBoard(script='tb') {
   return (scripts[script]?.roles||[]).map(id=>{
     const card=roleCard(script,id);
-    return card && {name:card.name,rule:card.rule};
+    return card && {name:card.name,rule:card.rule,type:roles[id][1]};
   }).filter(Boolean);
+}
+function publicBoardGuide(id='tb') {
+  const script=scripts[id];
+  if(!script)return null;
+  const special={evilinfo:'邪恶初始信息',minioninfo:'爪牙初始信息',demoninfo:'恶魔初始信息'};
+  const order=list=>list.map(role=>special[role]||roles[role][0]).join(' → ');
+  return {name:script.name, notes:[
+    ['首夜',order(script.first)],['其他夜晚',order(script.other)],
+    ...(script.fabled||[]).map(f=>[f.name,f.text]),...(script.boardGuide||[])
+  ]};
+}
+// Project public facts only. Resolution details and unannounced night deaths stay private.
+function publicEvents(state) {
+  const names=new Map(state.players.map(p=>[p.id,p.seat+'号']));
+  const seat=id=>names.get(id)||'未知座位';
+  const events=(state.events||[]).filter(e=>e.seq>=state.startedSeq);
+  const undone=new Set();
+  for(const e of events)if(e.type==='action_undone'){
+    for(const old of events)if(old.seq>=e.payload.from&&old.seq<=e.payload.to)undone.add(old.seq);
+  }
+  const result=[];
+  for(const {seq,round,phase,type,payload:p} of events){
+    if(undone.has(seq)||!p)continue;
+    let text;
+    if(type==='public_announcement')text=p.text;
+    else if(type==='game_started')text='对局开始。';
+    else if(type==='nomination_started')text=seat(p.actor)+'提名了'+seat(p.target)+'。';
+    else if(type==='vote_recorded')text=seat(p.player)+(p.yes?'投了赞成票。':'未投赞成票。');
+    else if(type==='juggle_declared'){
+      const guesses=p.guesses.map(g=>seat(g.player)+'是'+roles[g.role][0]);
+      text=seat(p.actor)+'公开杂耍猜测：'+(guesses.join('、')||'零组猜测')+'。';
+    }else if(type==='bard_declared')text=seat(p.actor)+'宣称游歌者，选择了'+(p.targets.map(seat).join('、')||'零人')+'。';
+    else if(type==='snowman_guessed')text=seat(p.actor)+'公开猜测'+seat(p.target)+'是雪人。';
+    else if(type==='news_published'||(type==='news_prepared'&&p.public))text=seat(p.actor)+'公开宣读新闻：'+p.text;
+    else if(type==='player_revived'&&phase==='day')text=seat(p.player)+'复活了。';
+    else if(type==='ability_chosen'&&p.ability==='elementalist')text=seat(p.actor)+'宣称元素使，选择处决'+seat(p.target)+'。';
+    else if(type==='ability_resolved'&&phase!=='night'){
+      if(p.ability==='goblin')text=seat(p.actor)+'公开宣称自己是哥布林。';
+      if(p.ability==='psychopath')text=seat(p.actor)+'宣称精神病患者，选择了'+seat(p.target)+'。';
+      if(p.ability==='damsel')text=seat(p.actor)+'公开猜测'+seat(p.target)+'是落难少女。';
+    }
+    if(text)result.push({round,text});
+  }
+  if(state.phase==='ended'&&state.result?.result&&!result.some(e=>e.text.includes('游戏结束，'+state.result.result)))
+    result.push({round:state.round,text:'游戏结束，'+state.result.result+'。'});
+  return result.reverse();
 }
 function initDelivery(db) {
   if(!db.prepare('PRAGMA table_info(mail_cloud)').all().some(c=>c.name==='image'))
@@ -58,4 +104,4 @@ function initDelivery(db) {
 function eligibleScripts(n) {
   return Object.keys(scripts).filter(id=>!scripts[id].expanded && n>=scripts[id].min && n<=scripts[id].max);
 }
-module.exports={eligibleScripts,openingCard,publicBoard,initDelivery};
+module.exports={eligibleScripts,openingCard,publicBoard,publicBoardGuide,publicEvents,initDelivery};

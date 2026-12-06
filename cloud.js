@@ -1,4 +1,4 @@
-const {openingCard,publicBoard}=require('./cloud-delivery');
+const {openingCard,publicBoard,publicBoardGuide,publicEvents}=require('./cloud-delivery');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -147,7 +147,7 @@ function cloudGateway(db, secret, lobby, actions) {
       const binding=db.prepare('SELECT card FROM seats_cloud WHERE game=? AND seat=?').get(game,seat);
       const messages=db.prepare('SELECT id,sender,content,image FROM (SELECT id,sender,content,image FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
       const options=actions.menus(state).filter(f=>f.seat===seat);
-      return json({actions:[...options.filter(f=>f.id!=='artist_question'),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),messages,board:publicBoard(state.script)});
+      return json({actions:[...options.filter(f=>f.id!=='artist_question'),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card:JSON.parse(binding?.card||'null')||openingCard(state,seat),publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {
