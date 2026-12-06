@@ -52,7 +52,10 @@
       list.append(item('h3',label));
       for(const role of group)list.append(item('strong',role.name),item('p',role.rule));
     }
-    for(const [label,text] of guide?.notes||[])list.append(item('h3',label),item('p',text));
+    for(const [index,[label,text]] of (guide?.notes||[]).entries()){
+      if(index===2)list.append(item('h2','剧本附加规则'));
+      list.append(item('h3',label),item('p',text));
+    }
     list.scrollTop=0;
     openBoard.hidden=false;lastBoard=key;
   }

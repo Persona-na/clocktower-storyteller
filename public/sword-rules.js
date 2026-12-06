@@ -354,17 +354,17 @@ function swordTargets(t,ids){
  if(t.r==='hydra'&&ps.length===2&&![1,S.players.length-1].includes(Math.abs(ps[0].seat-ps[1].seat)))throw Error('需要选择固定座位相邻的两人');
  return ps;
 }
-function swordResolve(t,ids,index,note,pass){
+function swordResolve(t,ids,index,note,pass,decision){
  if(swordTasks()[0]?.key!==t.key)throw Error('夜序已变化');
  const {r,p}=t;
  if(pass&&!['seamstress','sacrifice'].includes(r))throw Error('这一步不能跳过');
- const ps=pass?[]:swordTargets(t,ids),q=ps[0],choices=pass?[]:swordInfo(t,ps),info=choices[index];
+ const ps=pass?[]:swordTargets(t,ids),q=ps[0],choices=pass?[]:swordInfo(t,ps),info=decision?choices.find(c=>c.data===S.berserkerOffer?.role):choices[index];
  if(choices.length&&!info)throw Error('请选择私发信息');
  const ok=!poison(p);
- event('ability_chosen',{actor:p.id,ability:r,targets:r==='hexmage'?[t.target]:ids});
+ event('ability_chosen',{actor:p.id,ability:r,targets:r==='hexmage'?[t.target]:ids,...(decision?{choice:decision}:{})});
  S.done.push(t.key);
  if(!pass){
-  if(info)event('information_delivered',{recipient:r==='sacrifice'?S.players.find(isDemon).id:p.id,ability:r,content:info.text});
+  if(info&&!decision)event('information_delivered',{recipient:r==='sacrifice'?S.players.find(isDemon).id:p.id,ability:r,content:info.text});
   if(['voyager','apothecary'].includes(r)){
    if(!note?.trim())throw Error('请填写要交付的任务与后果或药水能力');
    event('information_delivered',{recipient:p.id,ability:r,content:note});p[r+'Text']=note;if(r==='apothecary')p.potionIneffective=!ok;
@@ -394,9 +394,10 @@ function swordResolve(t,ids,index,note,pass){
      event('information_delivered',{recipient:victim.id,content:'你现在是邪恶的史莱姆。'});
      pendingResult={title:'通知'+name(victim.id),body:'你现在是邪恶的史莱姆。',copyText:'你现在是邪恶的史莱姆。'};
     }
-   }else if(r==='berserker'&&info&&confirm('狂战士决定让该角色死亡？'))swordDie(swordPick('选择被识别为此角色的玩家',S.players.filter(q=>swordRegistered(q).includes(info.data))),r);
+   }else if(r==='berserker'&&info&&(decision?decision==='yes':confirm('狂战士决定让该角色死亡？')))swordDie(swordPick('选择被识别为此角色的玩家',S.players.filter(q=>swordRegistered(q).includes(info.data))),r);
   }
  }
+ if(decision)delete S.berserkerOffer;
  event(pass?'ability_passed':'ability_resolved',{actor:p.id,ability:r});swordRefresh();swordCheck();
 }
 function swordNomination(actor,target){

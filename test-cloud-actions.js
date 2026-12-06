@@ -41,3 +41,16 @@ for(const [role,shown] of [['doll','juggler'],['hermit','pukka']]){
   assert.equal(card.name,shown==='juggler'?'杂耍艺人':'普卡');
 }
 console.log('PASS seat-scoped actions, choice validation, public confirmation, duplicate/stale/rejected requests and custom questions');
+
+const nightState={...state,phase:'night',revision:3};
+db.prepare("UPDATE games SET state=? WHERE id='local'").run(JSON.stringify(nightState));
+const night={...form,kind:'night',id:'night',scope:'test/night',binding:{ability:'innkeeper',actor:'a'}};
+actions.publish(nightState,{game:1,revision:3,forms:[night]});
+const resolved={type:'ability_resolved',phase:'night',payload:{actor:'a',ability:'innkeeper',targets:['b']}};
+assert.throws(()=>actions.consume(nightState,[resolved]));
+actions.submit(nightState,1,{...submit,scope:night.scope});
+const request=actions.pending(nightState)[0];
+const chosenNight={...resolved,type:'ability_chosen'};
+const nightReceipt={type:'player_action_confirmed',payload:{request:request.id,scope:night.scope,seat:1}};
+assert.throws(()=>actions.consume(nightState,[{...chosenNight,payload:{...chosenNight.payload,targets:['a']}},resolved,nightReceipt],request.id));
+actions.consume(nightState,[chosenNight,resolved,nightReceipt],request.id);
