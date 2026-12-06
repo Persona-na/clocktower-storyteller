@@ -84,12 +84,12 @@ function asylumValidateTargets(t,ids){
  if(ids.length!==asylumTargets(t.r)||new Set(ids).size!==ids.length||ids.some(id=>!S.players.some(p=>p.id===id)))throw Error('请选择正确数量的不同座位');
  if(t.r==='exorcist'&&t.p.exorcistLast?.round===S.round-1&&t.p.exorcistLast.target===ids[0])throw Error('驱魔人不能连续两夜选择同一玩家');
 }
-function asylumEvilMessage(t){
+function asylumEvilMessage(t, bluffs=S.bluffs||[]){
  const p=t.p,magicians=S.players.filter(q=>q.alive&&asylumEffective(q,'magician')),demon=S.players.find(isDemon),mins=S.players.filter(q=>R[q.role][1]==='m');
  const seats=ps=>[...ps].sort((a,b)=>a.seat-b.seat).map(q=>name(q.id)).join('、')||'无';
  if(t.r==='minioninfo')return `你的角色是${R[p.role][0]}。\n恶魔：${seats([demon,...magicians])}。\n其他爪牙：${seats(mins.filter(q=>q.id!==p.id))}。`;
  const lunatics=S.players.filter(q=>asylumHas(q,'lunatic')&&baseActive(q));
- return `你的角色是${R[p.role][0]}。\n爪牙：${seats([...mins,...magicians])}。\n不在场的善良角色：${S.bluffs.map(r=>R[r][0]).join('、')}。`+(lunatics.length?'\n疯子：'+seats(lunatics)+'。':'');
+ return `你的角色是${R[p.role][0]}。\n爪牙：${seats([...mins,...magicians])}。\n不在场的善良角色：${bluffs.map(r=>R[r][0]).join('、')}。`+(lunatics.length?'\n疯子：'+seats(lunatics)+'。':'');
 }
 function asylumInformationOptions(t,ids=[]){
  const {r,p}=t,any=p&&asylumUnreliable(p,r),out=[],add=(value,label,extra={})=>out.push({value:String(value),label,reason:any?'无有效该能力或醉毒：允许此格式的任意信息':'按当前有效能力与已记录信息计算',...extra});

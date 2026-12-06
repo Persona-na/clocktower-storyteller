@@ -188,7 +188,7 @@ function v5Choices(t,ids){
  if(r==='imp'&&ps[0]===p&&ok&&!v5Protection(p,'demon'))return list(S.players.filter(q=>q.alive&&R[q.role][1]==='m').map(q=>q.id),name);
  return [];
 }
-function v5NightMessage(t,choice){
+function v5NightMessage(t,choice, bluffs=S.bluffs||[]){
  const {r,p}=t;
  if(r==='notice')return t.pending.text;
  if(r==='damsel')return '落难少女在场。';
@@ -199,7 +199,7 @@ function v5NightMessage(t,choice){
   const lunatics=S.players.filter(q=>activeAbility(q,'lunatic')).map(q=>name(q.id));
   if(!demon)return '恶魔：'+(ds.join('、')||'无')+'。其他爪牙：'+(seats.join('、')||'无')+'。';
   const hidden=r==='demoninfo'&&(S.v5StartConcealed??S.players.some(q=>activeAbility(q,'poppygrower')));
-  return (hidden?'':'爪牙：'+(seats.join('、')||'无')+'。')+(S.round===1?' 可用伪装：'+S.bluffs.map(k=>R[k][0]).join('、')+'。':'')+(lunatics.length?' 疯子：'+lunatics.join('、')+'。':'');
+  return (hidden?'':'爪牙：'+(seats.join('、')||'无')+'。')+(S.round===1?' 可用伪装：'+bluffs.map(k=>R[k][0]).join('、')+'。':'')+(lunatics.length?' 疯子：'+lunatics.join('、')+'。':'');
  }
  if(choice&&r==='general')return '目前局势：'+choice.label+'。';
  if(choice&&r==='juggler')return jugglerNightMessage(choice.label);

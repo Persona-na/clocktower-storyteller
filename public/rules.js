@@ -1,9 +1,11 @@
 // Pure setup and information rules; UI supplies the current state.
 const COUNTS={6:[3,1,1,1],7:[5,0,1,1],8:[5,1,1,1],9:[5,2,1,1],10:[7,0,2,1],11:[7,1,2,1],12:[7,2,2,1],13:[9,0,3,1],14:[9,1,3,1],15:[9,2,3,1]};
 function shuffle(xs,rng=Math.random){const a=[...xs];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function demonBluffCandidates(script,players){
+ return scriptRoles(script).filter(r=>r!=='lunatic'&&['t','o'].includes(R[r][1])&&!players.some(p=>p.role===r||p.shown===r));
+}
 function demonBluffs(script,players,rng=Math.random){
- const candidates=scriptRoles(script).filter(r=>r!=='lunatic'&&['t','o'].includes(R[r][1])&&!players.some(p=>p.role===r||p.shown===r));
- return shuffle(candidates,rng).slice(0,3);
+ return shuffle(demonBluffCandidates(script,players),rng).slice(0,3);
 }
 function setupCounts(n,demon,baron=false,script='tb'){const counts=[...COUNTS[n]];const delta=baron?Math.min(2,Math.max(0,(SCRIPTS[script]?.roles.filter(r=>R[r][1]==='o').length||4)-counts[1])):demon==='fanggu'?1:demon==='vigormortis'&&counts[1]>0?-1:0;counts[0]-=delta;counts[1]+=delta;return counts}
 function randomSetup(n,rng=Math.random,script='tb'){

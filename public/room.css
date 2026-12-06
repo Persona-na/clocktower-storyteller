@@ -44,3 +44,8 @@
 .board-content p{line-height:1.7}
 
 #tableEvents{max-height:32dvh;overflow:auto}#tableEvents p+p{border-top:1px solid var(--line);padding-top:8px}
+
+.cloud-host [aria-label="玩家待处理行动"]>#panel{padding:0;margin:0;border:0;background:transparent}
+.cloud-host [aria-label="玩家待处理行动"]>#panel>small:first-child,
+.cloud-host [aria-label="玩家待处理行动"]>#panel>ol,
+.cloud-host #panel.await-night-choice>:not(#asylumWard):not([data-night-tool]){display:none}

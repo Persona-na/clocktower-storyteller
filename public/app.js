@@ -111,7 +111,10 @@ function sharedNightPanel(t){
  if(optional)$('pass').onclick=()=>act(()=>script==='sword'?swordResolve(t,[],0,'',true):isV5()?v5Resolve(t,[],undefined,true):skipSVTask(t));
  update();
 }
-function nightPanel(t){if(['lunatic_setup','v5_lunatic_start'].includes(t?.r))return lunaticSetupPanel(t);if(t&&sharedNightRoles.has(t.r)&&!isExpandedScript())return sharedNightPanel(t);if(scriptId()==="sword"&&t)return swordNightPanel(t);if(isV5()&&t)return v5NightPanel(t);if(isAsylum()&&t){asylumNightPanel(t);return}if(isExpandedScript()&&t&&t.r!=='evilinfo'){extraNightPanel(t);return}if(scriptId()==='sv'&&t&&t.r!=='evilinfo'){svNightPanel(t);return}if(t?.r==='evilinfo'){evilPanel();return}if(!t){$('panel').innerHTML='<h2>夜间行动完成</h2><p>确认所有人已闭眼，准备宣布死亡。</p><button class="primary" id="dawn">进入白天</button>';$('dawn').onclick=()=>act(()=>{S.phase='day';S.nominations=[];S.currentVote=null;S.executed=false;S.abnormal=[];for(const q of S.pending||[])if(q.kind==='klutz')q.knownDead=true;clearDawnEffects();if(scriptId()==='sword'&&S.globalPoisonDawn){delete S.globalPoisonDawn;swordRefresh();swordCheck()}event('phase_changed',{to:'day',deaths:S.players.filter(p=>p.diedNight===S.round).map(p=>p.id)});const announcement=dawnAnnouncement();pendingResult={title:'黎明 · 公开播报',body:announcement,copyText:announcement}});return}
+function nightPanel(t){
+ if(S.round===1&&S.players.length>=7&&['evilinfo','demoninfo'].includes(t?.r)&&
+    !(t.r==='evilinfo'&&S.players.some(p=>isDemon(p)&&S.initialDeliveries?.includes(p.id))))return demonBluffPanel(t);
+ if(['lunatic_setup','v5_lunatic_start'].includes(t?.r))return lunaticSetupPanel(t);if(t&&sharedNightRoles.has(t.r)&&!isExpandedScript())return sharedNightPanel(t);if(scriptId()==="sword"&&t)return swordNightPanel(t);if(isV5()&&t)return v5NightPanel(t);if(isAsylum()&&t){asylumNightPanel(t);return}if(isExpandedScript()&&t&&t.r!=='evilinfo'){extraNightPanel(t);return}if(scriptId()==='sv'&&t&&t.r!=='evilinfo'){svNightPanel(t);return}if(t?.r==='evilinfo'){evilPanel();return}if(!t){$('panel').innerHTML='<h2>夜间行动完成</h2><p>确认所有人已闭眼，准备宣布死亡。</p><button class="primary" id="dawn">进入白天</button>';$('dawn').onclick=()=>act(()=>{S.phase='day';S.nominations=[];S.currentVote=null;S.executed=false;S.abnormal=[];for(const q of S.pending||[])if(q.kind==='klutz')q.knownDead=true;clearDawnEffects();if(scriptId()==='sword'&&S.globalPoisonDawn){delete S.globalPoisonDawn;swordRefresh();swordCheck()}event('phase_changed',{to:'day',deaths:S.players.filter(p=>p.diedNight===S.round).map(p=>p.id)});const announcement=dawnAnnouncement();pendingResult={title:'黎明 · 公开播报',body:announcement,copyText:announcement}});return}
 const hints={poisoner:'输入一名玩家的座位号。确认后立即中毒，影响今晚与明天的能力。',monk:'输入另一名玩家的座位号，保护其免受今晚恶魔影响。',imp:'输入目标座位号，可以选自己或死者。',fortune:'输入两名不同玩家的座位号，例如 2,5；再选择可告知的信息。',butler:'输入另一名玩家的座位号作为主人。',raven:'你于今晚死亡，因此触发守鸦人。输入一名玩家的座位号（可以是死者），选择可告知的角色。',spy:'让间谍查看魔典后确认。',evilinfo:'分开唤醒爪牙与恶魔，按各自范围告知信息。'};
 const need=needTargets(t.r),unreliable=t.p&&(t.p.role==='drunk'||poison(t.p));
 $('panel').innerHTML=`<small>夜间 SOP · 剩余 ${taskList().length} 步</small><h2>${t.p?esc(name(t.p.id))+' · '+R[t.r][0]:'邪恶初始信息'}</h2><p>${hints[t.r]||'从规则允许的信息中选择，向玩家展示后确认。'}</p>${unreliable?'<div class="notice">醉酒或中毒：表面行动照常，真实能力不生效。信息允许为真或假。</div>':''}${need?`<label>目标座位号<input id="seatInput" inputmode="numeric" placeholder="${need===2?'例如 2,5':'例如 3'}" value="${targets.map(id=>S.players.find(p=>p.id===id)?.seat).join(',')}"></label><button id="applySeats">更新目标与信息选项</button>`:''}<div id="informationChoices"></div><label>裁定备注（可选）<textarea id="note"></textarea></label><button class="primary" id="resolve">确认执行并记录</button><ol>${taskList().map(x=>`<li>${x.p?esc(name(x.p.id))+' · '+R[x.r][0]:'邪恶初始信息'}</li>`).join('')}</ol>`;
@@ -177,8 +180,52 @@ fetch('/api/game').then(r=>r.json()).then(s=>{S=s;if(S&&!S.bluffs)S.bluffs=demon
 
 function showResult(title,body,copyText=null){$('resultTitle').textContent=title;$('resultBody').textContent=body;$('resultCopy').hidden=copyText===null;$('resultCopy').playerText=copyText;$('resultDialog').showModal()}
 $('resultClose').onclick=()=>$('resultDialog').close();
-function evilMessages(){if(S.players.length<7)return [];const evil=S.players.filter(p=>/[md]/.test(R[p.role][1])&&p.role!=='marionette'),demon=evil.find(isDemon),describe=p=>`${p.seat}号`;return evil.map(p=>({recipient:p.id,title:`给${describe(p)} · ${R[p.role][0]}`,text:isDemon(p)?`你的角色是${R[p.role][0]}。\n本次互认的爪牙：${evil.filter(q=>R[q.role][1]==='m').map(describe).join('、')}。\n不在场的善良伪装角色：${(S.bluffs||[]).map(r=>R[r][0]).join('、')}。`:`你的角色是${R[p.role][0]}。\n恶魔：${describe(demon)}。\n其他爪牙：${evil.filter(q=>R[q.role][1]==='m'&&q.id!==p.id).map(describe).join('、')||'无'}。`,spy:p.role==='spy'}))}
+function evilMessages(bluffs=S.bluffs||[]){if(S.players.length<7)return [];const evil=S.players.filter(p=>/[md]/.test(R[p.role][1])&&p.role!=='marionette'),demon=evil.find(isDemon),describe=p=>`${p.seat}号`;return evil.map(p=>({recipient:p.id,title:`给${describe(p)} · ${R[p.role][0]}`,text:isDemon(p)?`你的角色是${R[p.role][0]}。\n本次互认的爪牙：${evil.filter(q=>R[q.role][1]==='m').map(describe).join('、')}。\n不在场的善良伪装角色：${bluffs.map(r=>R[r][0]).join('、')}。`:`你的角色是${R[p.role][0]}。\n恶魔：${describe(demon)}。\n其他爪牙：${evil.filter(q=>R[q.role][1]==='m'&&q.id!==p.id).map(describe).join('、')||'无'}。`,spy:p.role==='spy'}))}
 function deliverEvil(id){const m=evilMessages().find(m=>m.recipient===id);if(!m)throw Error('无效接收者');S.initialDeliveries=S.initialDeliveries||[];if(S.initialDeliveries.includes(id))throw Error('该信息已经确认展示');event('information_delivered',{recipient:id,content:m.text});S.initialDeliveries.push(id);if(evilMessages().every(m=>S.initialDeliveries.includes(m.recipient))){event('ability_resolved',{ability:'evilinfo'});S.done.push('evilinfo')}}
+let bluffDraft=null;
+function demonBluffPanel(t){
+ const candidates=demonBluffCandidates(scriptId(),S.players);
+ const key=[S.startedSeq,S.round,S.revision,t.key].join('/');
+ if(bluffDraft?.key!==key)bluffDraft={key,picks:['','','']};
+ const picks=bluffDraft.picks;
+ const group=t.r==='evilinfo';
+ const panel=$('panel');
+ panel.innerHTML='<h2>恶魔初始信息</h2><fieldset><legend>选择三个不在场的善良角色作为伪装</legend>'+
+  picks.map((_,i)=>'<label>伪装 '+(i+1)+'<select data-bluff="'+i+'"><option value="">请选择角色</option>'+
+    ['t','o'].map(type=>'<optgroup label="'+(type==='t'?'镇民':'外来者')+'">'+candidates.filter(r=>R[r][1]===type).map(r=>'<option value="'+esc(r)+'">'+esc(R[r][0])+'</option>').join('')+'</optgroup>').join('')+
+    '</select></label>').join('')+'</fieldset><div id="bluffPreview"></div><button class="primary" id="sendBluffs">确认并发送初始信息</button>';
+ const selects=[...panel.querySelectorAll('[data-bluff]')];
+ const valid=()=>picks.length===3&&new Set(picks).size===3&&picks.every(r=>candidates.includes(r));
+ function update(){
+  selects.forEach((select,i)=>{
+   select.value=picks[i];
+   for(const opt of select.options)opt.disabled=!!opt.value&&select.value!==opt.value&&picks.includes(opt.value);
+  });
+  $('sendBluffs').disabled=!valid();
+  const preview=$('bluffPreview');preview.replaceChildren();
+  if(!valid())return;
+  const messages=group?evilMessages(picks).filter(m=>!S.initialDeliveries?.includes(m.recipient)):[
+   {title:'给'+name(t.p.id)+' · '+R[t.p.role][0],text:isV5()?v5NightMessage(t,null,picks):isAsylum()?asylumEvilMessage(t,picks):swordInfo(t,[],picks)[0].text}
+  ];
+  for(const message of messages){
+   const card=document.createElement('article'),title=document.createElement('h3'),text=document.createElement('pre');
+   card.className='message-card';title.textContent=message.title;text.textContent=message.text;card.append(title,text);preview.append(card);
+   if(location.pathname!=='/host'){
+    const copy=document.createElement('button');copy.textContent='复制消息';copy.onclick=()=>navigator.clipboard.writeText(message.text).catch(()=>toast('请手动复制上方消息'));card.append(copy);
+   }
+  }
+ }
+ selects.forEach((select,i)=>{select.onchange=()=>{picks[i]=select.value;update();};});
+ $('sendBluffs').onclick=()=>act(()=>{
+  if(!valid()||taskList()[0]?.key!==t.key)throw Error('请核对当前夜序和三个不同的伪装角色');
+  S.bluffs=[...picks];event('storyteller_decided',{ability:'demon_bluffs',roles:[...picks]});
+  if(group){for(const m of evilMessages())if(!S.initialDeliveries?.includes(m.recipient))deliverEvil(m.recipient);}
+  else if(isV5())v5Resolve(t,[],undefined,false,'');
+  else if(isAsylum())asylumResolveNight(t,[],asylumInformationOptions(t,[])[0]);
+  else swordResolve(t,[],0,'',false);
+ });
+ update();
+}
 function evilPanel(){const messages=evilMessages();
  if(typeof location!=='undefined' && location.pathname==='/host'){
   $('panel').innerHTML='<h2>邪恶初始信息</h2>'+messages.map(m=>'<article class="message-card"><h3>'+esc(m.title)+'</h3><pre>'+esc(m.text)+'</pre></article>').join('')+'<button id="sendEvilGroup">确认并分别发送</button>';
