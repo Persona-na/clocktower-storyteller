@@ -59,12 +59,12 @@ function potionAvailable(p){
  default:return false;
  }
 }
-function useSwordPotion(p){
+function useSwordPotion(p,target){
  if(!potionAvailable(p))throw Error('当前不能使用这瓶药剂');
  const id=p.potionId;
  if(id==='repeat')S.currentVote.potionFirst=p.id;
  if(id==='revive'){
-  const q=swordPick('复活哪位玩家？',S.players.filter(q=>!q.alive));
+  const q=target||swordPick('复活哪位玩家？',S.players.filter(q=>!q.alive));
   q.alive=true;q.vote=true;delete q.diedNight;
   event('player_revived',{player:q.id,source:p.id});pendingResult={title:'公开播报',body:name(q.id)+'复活了。',copyText:name(q.id)+'复活了。'};
  }

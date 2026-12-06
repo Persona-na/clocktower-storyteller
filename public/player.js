@@ -21,6 +21,7 @@
       await roomRequest('/api/lobby',{action:'join',invite:invite.slice(5)});
     }else await roomRequest('/api/join',{invite});history.replaceState(null,'','/player');}
   }catch(err){status(err.message);return;}
+  const drawActions=playerActionControls(body=>roomRequest('/api/player',body));
   let lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
   refreshButton.onclick=()=>refresh(true);
   el('toggleReady').onclick=async()=>{
@@ -51,6 +52,8 @@
       const art=el('art');art.hidden=!data.card?.portrait;
       if(data.card?.portrait && art.getAttribute('src')!==data.card.portrait)art.src=data.card.portrait;
       el('phase').textContent=data.phase==='ended'?['对局已结束',data.result].filter(Boolean).join(' · '):'第 '+data.round+' 轮 · '+({day:'白天',night:'夜晚'}[data.phase]||'对局');
+      drawActions(data.actions||[],data.game);
+      el('reply').hidden=!data.allowQuestion;
       const board=JSON.stringify(data.board),mail=JSON.stringify(data.messages);
       if(board!==lastBoard){lastBoard=board;el('roleList').replaceChildren(...data.board.map(c=>{const p=document.createElement('p');p.textContent=c.name+' · '+c.rule;return p;}));}
       if(mail!==lastMail){lastMail=mail;showRoomMail(el('mail'),data.messages);}el('seat').hidden=el('chat').hidden=false;status(manual?'已刷新':'');

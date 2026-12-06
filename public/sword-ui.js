@@ -64,21 +64,23 @@ function swordDayPanel(){
  }
  const add=(p,label,fn)=>{const b=document.createElement('button');b.textContent=name(p.id)+' · '+label;b.onclick=()=>act(fn);$('swActions').appendChild(b)};
  for(const p of S.players){
-  if(!v&&p.alive&&hasAbility(p,'elementalist')&&!abilityUsed(p,'elementalist')&&swordLive().length<=5)add(p,'元素使公开处决',()=>{
-   const q=swordPick('公开选择处决对象',S.players);spendAbility(p,'elementalist');event('ability_chosen',{actor:p.id,ability:'elementalist',target:q.id});
-   if(valid(p)){S.currentVote=null;execute(q);toNight()}
-  });
-  if(p.alive&&hasAbility(p,'arcanist')&&p.arcPair&&!p.arcGuessed&&S.round===2)add(p,'私下猜测场外角色',()=>{
-   const k=swordSelect('玩家的猜测',p.arcPair.map(k=>({k,label:R[k][0]}))).k;p.arcGuessed=true;
-   if(valid(p)&&!swordRoleInPlay(k))swordGain(p,k);
-   event('ability_resolved',{actor:p.id,ability:'arcanist',guess:k,gained:p.gained||null});swordRefresh();swordCheck();
-  });
+  if(!document.documentElement?.classList?.contains('cloud-host')&&!v&&p.alive&&hasAbility(p,'elementalist')&&!abilityUsed(p,'elementalist')&&swordLive().length<=5)add(p,'元素使公开处决',()=>swordElementalist(p,swordPick('公开选择处决对象',S.players)));
+  if(!document.documentElement?.classList?.contains('cloud-host')&&p.alive&&hasAbility(p,'arcanist')&&p.arcPair&&!p.arcGuessed&&S.round===2)add(p,'私下猜测场外角色',()=>swordArcGuess(p,swordSelect('玩家的猜测',p.arcPair.map(k=>({k,label:R[k][0]}))).k));
  }
  swordCustomButtons(add);
 }
+function swordElementalist(p,q){
+ spendAbility(p,'elementalist');event('ability_chosen',{actor:p.id,ability:'elementalist',target:q.id});
+ if(valid(p)){S.currentVote=null;execute(q);toNight()}
+}
+function swordArcGuess(p,k){
+ if(!p.arcPair.includes(k)||p.arcGuessed)throw Error('当前不能猜测');
+ p.arcGuessed=true;if(valid(p)&&!swordRoleInPlay(k))swordGain(p,k);
+ event('ability_resolved',{actor:p.id,ability:'arcanist',guess:k,gained:p.gained||null});swordRefresh();swordCheck();
+}
 function swordCustomButtons(add){
  for(const p of S.players)for(const r of ['apothecary','voyager'])if(r==='apothecary'&&p.potionId){
-  if(potionAvailable(p))add(p,'使用'+SWORD_POTIONS[p.potionId].name,()=>useSwordPotion(p));
+  if(!document.documentElement?.classList?.contains('cloud-host')&&potionAvailable(p))add(p,'使用'+SWORD_POTIONS[p.potionId].name,()=>useSwordPotion(p));
  }else if(r==='voyager'&&p.questId){
   if(!p.voyagerResolved&&p.questId==='false-hero'&&S.phase==='day'&&S.round<3)add(p,'裁定破疯并处决',()=>{if(confirm('确认破疯、随机授予邪恶双票并处决穿越者？'))questResolve(p,true)});
  }else if(p[r+'Text']&&!p[r+'Resolved']&&(r!=='apothecary'||activeAbility(p,r)&&!p.potionIneffective))add(p,r==='voyager'?'结算穿越任务':'使用药水',()=>swordCustom(p,r));
