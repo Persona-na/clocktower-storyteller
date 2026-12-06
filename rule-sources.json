@@ -1,0 +1,558 @@
+{
+  "checked": "2026-11-06",
+  "edition": "Trouble Brewing + Sects & Violets + No Greater Joy + Strings Pulling + Pies Baking; 51 characters; script-specific 6–15 player ranges; no Travellers",
+  "officialScriptTool": "https://script.bloodontheclocktower.com/assets/index-CkOerZ-F.js",
+  "nightOrder": {
+    "firstNight": [
+      "philosopher",
+      "evilinfo",
+      "snakecharmer",
+      "eviltwin",
+      "witch",
+      "cerenovus",
+      "clockmaker",
+      "dreamer",
+      "seamstress",
+      "mathematician"
+    ],
+    "otherNight": [
+      "philosopher",
+      "snakecharmer",
+      "witch",
+      "cerenovus",
+      "pithag",
+      "fanggu",
+      "nodashii",
+      "vortox",
+      "vigormortis",
+      "barber",
+      "sweetheart",
+      "sage",
+      "dreamer",
+      "flowergirl",
+      "towncrier",
+      "oracle",
+      "seamstress",
+      "juggler",
+      "mathematician"
+    ]
+  },
+  "roles": {
+    "washerwoman": {
+      "name": "洗衣妇",
+      "url": "https://wiki.bloodontheclocktower.com/Washerwoman",
+      "summary": "开始时，得知两名玩家与一个镇民角色：其中一人是该角色。",
+      "clarification": ""
+    },
+    "librarian": {
+      "name": "图书管理员",
+      "url": "https://wiki.bloodontheclocktower.com/Librarian",
+      "summary": "开始时，得知两名玩家与一个外来者角色：其中一人是该角色；或得知没有外来者在场。",
+      "clarification": ""
+    },
+    "investigator": {
+      "name": "调查员",
+      "url": "https://wiki.bloodontheclocktower.com/Investigator",
+      "summary": "开始时，得知两名玩家与一个爪牙角色：其中一人是该角色。",
+      "clarification": ""
+    },
+    "chef": {
+      "name": "厨师",
+      "url": "https://wiki.bloodontheclocktower.com/Chef",
+      "summary": "开始时，得知相邻而坐的邪恶玩家共有多少对。",
+      "clarification": "三名邪恶连续相邻算两对，首尾座位也相邻。"
+    },
+    "empath": {
+      "name": "共情者",
+      "url": "https://wiki.bloodontheclocktower.com/Empath",
+      "summary": "每晚，得知与你相邻的两名存活玩家中，有几人是邪恶的。",
+      "clarification": "寻找邻座时跳过死者。"
+    },
+    "fortune": {
+      "name": "占卜师",
+      "url": "https://wiki.bloodontheclocktower.com/Fortune_Teller",
+      "summary": "每晚选择两名玩家，得知其中是否有恶魔。有一名善良玩家始终被你的能力当作恶魔。",
+      "clarification": "可选择自己或死者；两名目标须不同。"
+    },
+    "undertaker": {
+      "name": "送葬者",
+      "url": "https://wiki.bloodontheclocktower.com/Undertaker",
+      "summary": "每晚*，得知今天白天死于处决的玩家是什么角色。",
+      "clarification": "无人因处决死亡时，不获得角色信息。"
+    },
+    "monk": {
+      "name": "僧侣",
+      "url": "https://wiki.bloodontheclocktower.com/Monk",
+      "summary": "每晚*选择自己以外的一名玩家：今晚他免受恶魔能力的伤害。",
+      "clarification": ""
+    },
+    "raven": {
+      "name": "守鸦人",
+      "url": "https://wiki.bloodontheclocktower.com/Ravenkeeper",
+      "summary": "如果你在夜晚死亡，会被唤醒并选择一名玩家，得知他的角色。",
+      "clarification": "仅在死亡当夜行动，可选择死者；不限于恶魔直接击杀。"
+    },
+    "virgin": {
+      "name": "纯洁者",
+      "url": "https://wiki.bloodontheclocktower.com/Virgin",
+      "summary": "你首次被提名时，若提名者是镇民，他立即被处决。",
+      "clarification": "首次提名即消耗机会；触发后无需投票，结束白天。"
+    },
+    "slayer": {
+      "name": "猎手",
+      "url": "https://wiki.bloodontheclocktower.com/Slayer",
+      "summary": "每局限一次，白天公开选择一名玩家：若他是恶魔，他死亡。",
+      "clarification": "醉毒时使用也消耗机会；未击杀不会返还。"
+    },
+    "soldier": {
+      "name": "士兵",
+      "url": "https://wiki.bloodontheclocktower.com/Soldier",
+      "summary": "你免受恶魔能力的伤害。",
+      "clarification": "仍可被处决；醉酒或中毒时此防护失效。"
+    },
+    "mayor": {
+      "name": "镇长",
+      "url": "https://wiki.bloodontheclocktower.com/Mayor",
+      "summary": "白天结束时，若仅三人存活且今天无人被处决，你的阵营获胜。你夜晚将死时，可能由另一人代死。",
+      "clarification": "是否转移及替代目标由说书人决定。"
+    },
+    "butler": {
+      "name": "管家",
+      "url": "https://wiki.bloodontheclocktower.com/Butler",
+      "summary": "每晚选择自己以外的一名玩家：明天只有他也投票时，你才能投票。",
+      "clarification": "由你遵守投票限制；主人举手或其赞成票已计入时才可投票。"
+    },
+    "drunk": {
+      "name": "酒鬼",
+      "url": "https://wiki.bloodontheclocktower.com/Drunk",
+      "summary": "你不知道自己是酒鬼，以为自己是一个镇民，但实际上不是。",
+      "clarification": "你没有所见镇民的能力；仍按该镇民的方式行动和接收信息。"
+    },
+    "recluse": {
+      "name": "隐士",
+      "url": "https://wiki.bloodontheclocktower.com/Recluse",
+      "summary": "你可能被当作邪恶阵营、爪牙角色或恶魔角色，即使你已经死亡。",
+      "clarification": "这是错误识别，不会因此实际改变角色或阵营。"
+    },
+    "saint": {
+      "name": "圣徒",
+      "url": "https://wiki.bloodontheclocktower.com/Saint",
+      "summary": "如果你因处决而死亡，你的阵营落败。",
+      "clarification": "被恶魔杀死等其他死因不会触发。"
+    },
+    "poisoner": {
+      "name": "投毒者",
+      "url": "https://wiki.bloodontheclocktower.com/Poisoner",
+      "summary": "每晚选择一名玩家：他在今晚和明天白天中毒。",
+      "clarification": "中毒者能力失效，获得的信息可真可假。"
+    },
+    "spy": {
+      "name": "间谍",
+      "url": "https://wiki.bloodontheclocktower.com/Spy",
+      "summary": "每晚查看魔典。你可能被当作善良阵营、镇民或外来者，即使已经死亡。",
+      "clarification": "魔典包含全场角色与状态；死后通常不能继续查看。"
+    },
+    "scarlet": {
+      "name": "猩红女郎",
+      "url": "https://wiki.bloodontheclocktower.com/Scarlet_Woman",
+      "summary": "恶魔死亡时，若死亡前至少五名玩家存活，你变成那个恶魔。",
+      "clarification": "五人包括即将死亡的恶魔；你须存活且能力有效。"
+    },
+    "baron": {
+      "name": "男爵",
+      "url": "https://wiki.bloodontheclocktower.com/Baron",
+      "summary": "初始配置增加两名外来者，并相应减少两名镇民。",
+      "clarification": "只改变初始配置；你死亡不会恢复原配置。"
+    },
+    "imp": {
+      "name": "小恶魔",
+      "url": "https://wiki.bloodontheclocktower.com/Imp",
+      "summary": "每晚*选择一名玩家：他死亡。若你以此能力杀死自己，一名存活爪牙变成小恶魔。",
+      "clarification": "新小恶魔当晚不再攻击。"
+    },
+    "clockmaker": {
+      "name": "钟表匠",
+      "url": "https://wiki.bloodontheclocktower.com/Clockmaker",
+      "summary": "开始时，得知恶魔到最近爪牙的座位距离。",
+      "clarification": "按圆桌较短方向数座位，距离不跳过死者。"
+    },
+    "dreamer": {
+      "name": "筑梦师",
+      "url": "https://wiki.bloodontheclocktower.com/Dreamer",
+      "summary": "每晚选择自己以外的一名玩家：得知一个善良角色和一个邪恶角色，其中一个是他的角色。",
+      "clarification": "可选择死者。"
+    },
+    "snakecharmer": {
+      "name": "舞蛇人",
+      "url": "https://wiki.bloodontheclocktower.com/Snake_Charmer",
+      "summary": "每晚选择一名存活玩家：若他是恶魔，你与他交换角色及阵营，原恶魔随后中毒。",
+      "clarification": "交换当晚新舞蛇人不再选择；该中毒不随原舞蛇人死亡而结束，但此玩家再次换角时解除。"
+    },
+    "mathematician": {
+      "name": "数学家",
+      "url": "https://wiki.bloodontheclocktower.com/Mathematician",
+      "summary": "每晚得知：自上个黎明起，能力因其他角色能力而未正常生效的玩家共有多少名。",
+      "clarification": "不计自身，每人至多一次；醉毒但结果正确不计。"
+    },
+    "flowergirl": {
+      "name": "卖花女孩",
+      "url": "https://wiki.bloodontheclocktower.com/Flowergirl",
+      "summary": "每晚*得知：今天白天是否有恶魔投过赞成票。",
+      "clarification": "按投票发生时的角色判断；不是询问恶魔是否被投票。"
+    },
+    "towncrier": {
+      "name": "城镇公告员",
+      "url": "https://wiki.bloodontheclocktower.com/Town_Crier",
+      "summary": "每晚*得知：今天白天是否有爪牙发起过提名。",
+      "clarification": "按发起提名时的角色判断，不是被提名者的角色。"
+    },
+    "oracle": {
+      "name": "神谕者",
+      "url": "https://wiki.bloodontheclocktower.com/Oracle",
+      "summary": "每晚*得知：当前所有死亡玩家中，有多少人属于邪恶阵营。",
+      "clarification": "统计的是当前阵营，不是仅统计昨晚死者。"
+    },
+    "savant": {
+      "name": "博学者",
+      "url": "https://wiki.bloodontheclocktower.com/Savant",
+      "summary": "每天可私下拜访说书人，获得两条信息：一真一假。",
+      "clarification": "两条都要听取；哪条为真不会另行告知。"
+    },
+    "seamstress": {
+      "name": "女裁缝",
+      "url": "https://wiki.bloodontheclocktower.com/Seamstress",
+      "summary": "每局限一次，夜晚选择自己以外的两名不同玩家，得知他们是否属于同一阵营。",
+      "clarification": "可选择死者；可以暂不使用。"
+    },
+    "philosopher": {
+      "name": "哲学家",
+      "url": "https://wiki.bloodontheclocktower.com/Philosopher",
+      "summary": "每局限一次，夜晚选择一个善良角色并获得其能力；若该角色在场，他醉酒。",
+      "clarification": "你仍是哲学家；若取得舞蛇人能力后与恶魔交换，原恶魔变成中毒的哲学家。"
+    },
+    "artist": {
+      "name": "艺术家",
+      "url": "https://wiki.bloodontheclocktower.com/Artist",
+      "summary": "每局限一次，白天私下向说书人提出一个是非问题，并得到回答。",
+      "clarification": "正常回答为“是”“否”或“不知道”。"
+    },
+    "juggler": {
+      "name": "杂耍艺人",
+      "url": "https://wiki.bloodontheclocktower.com/Juggler",
+      "summary": "在获得该能力后的首个白天，公开猜测最多五组玩家及角色；当晚得知猜对几组。",
+      "clarification": "可重复玩家或角色，按猜测时的角色判断。"
+    },
+    "sage": {
+      "name": "贤者",
+      "url": "https://wiki.bloodontheclocktower.com/Sage",
+      "summary": "如果恶魔杀死了你，当晚得知两名玩家，其中一人是杀死你的恶魔。",
+      "clarification": "其他死因不触发。"
+    },
+    "mutant": {
+      "name": "畸形秀演员",
+      "url": "https://wiki.bloodontheclocktower.com/Mutant",
+      "summary": "若你疯狂地使人相信自己是外来者，你可能被处决。",
+      "clarification": "疯狂指努力让他人相信某事，具体言行由说书人裁定。"
+    },
+    "sweetheart": {
+      "name": "心上人",
+      "url": "https://wiki.bloodontheclocktower.com/Sweetheart",
+      "summary": "你死亡时，一名玩家从此醉酒。",
+      "clarification": "醉酒目标由说书人选择；此能力在你死亡后仍有效。"
+    },
+    "barber": {
+      "name": "理发师",
+      "url": "https://wiki.bloodontheclocktower.com/Barber",
+      "summary": "若你在今天或今晚死亡，恶魔今晚可选择两名玩家交换角色，不能选择另一名恶魔。",
+      "clarification": "可选择死者或恶魔自己；交换不改变阵营，也可放弃交换。"
+    },
+    "klutz": {
+      "name": "呆瓜",
+      "url": "https://wiki.bloodontheclocktower.com/Klutz",
+      "summary": "当你得知自己死亡时，公开选择一名存活玩家：若他邪恶，你的阵营落败。",
+      "clarification": "夜间死亡通常在黎明得知后公开选择。"
+    },
+    "eviltwin": {
+      "name": "镜像双子",
+      "url": "https://wiki.bloodontheclocktower.com/Evil_Twin",
+      "summary": "你与一名对立阵营玩家互知彼此角色；善良双子被处决则邪恶获胜；双方存活时善良无法获胜。",
+      "clarification": "善良双子保留自己的角色，不会获得镜像双子的角色。"
+    },
+    "witch": {
+      "name": "女巫",
+      "url": "https://wiki.bloodontheclocktower.com/Witch",
+      "summary": "每晚选择一名玩家：若他明天发起提名，他死亡。仅三人存活时，你失去此能力。",
+      "clarification": "诅咒致死不算处决，该次提名仍有效。"
+    },
+    "cerenovus": {
+      "name": "洗脑师",
+      "url": "https://wiki.bloodontheclocktower.com/Cerenovus",
+      "summary": "每晚选择一名玩家和一个善良角色：他须在明天白天及随后夜晚疯狂地使人相信自己是该角色，否则可能被处决。",
+      "clarification": "可选择死者；疯狂不会改变真实角色。"
+    },
+    "pithag": {
+      "name": "麻脸巫婆",
+      "url": "https://wiki.bloodontheclocktower.com/Pit-Hag",
+      "summary": "每晚*选择一名玩家和一个角色：若该角色不在场，他变成该角色。若创造恶魔，今晚死亡由说书人决定。",
+      "clarification": "在场含死亡玩家；换角不改阵营。创造恶魔时可阻止恶魔攻击，额外死亡由巫婆造成。"
+    },
+    "fanggu": {
+      "name": "方古",
+      "url": "https://wiki.bloodontheclocktower.com/Fang_Gu",
+      "summary": "每晚*选择一名玩家：他死亡。全局首次因此杀死外来者时，改为他成为邪恶方古，你代死。[外来者+1]",
+      "clarification": "转化全局仅一次；新方古不补发初始邪恶信息。目标未死亡，不触发其死亡能力。"
+    },
+    "vigormortis": {
+      "name": "亡骨魔",
+      "url": "https://wiki.bloodontheclocktower.com/Vigormortis",
+      "summary": "每晚*选择一名玩家：他死亡。被你杀死的爪牙保留能力，并使其一名最近镇民邻座中毒。[外来者-1]",
+      "clarification": "中毒侧由说书人选择，含死亡镇民；中毒来自亡骨魔，不因死爪牙自身醉毒而解除。初始外来者最低零。"
+    },
+    "nodashii": {
+      "name": "诺达鲺",
+      "url": "https://wiki.bloodontheclocktower.com/No_Dashii",
+      "summary": "每晚*选择一名玩家：他死亡。你顺、逆时针方向最近的两名镇民中毒。",
+      "clarification": "寻找镇民时跳过其他类型，包含死亡镇民；换角或恶魔换位时立即重算。"
+    },
+    "vortox": {
+      "name": "涡流",
+      "url": "https://wiki.bloodontheclocktower.com/Vortox",
+      "summary": "每晚*选择一名玩家：他死亡。镇民能力获得的信息必须为假；白天无人被处决则邪恶获胜。",
+      "clarification": "醉毒镇民也须获假信息；处决死者也算处决。"
+    },
+    "chambermaid": {
+      "name": "侍女",
+      "url": "https://wiki.bloodontheclocktower.com/Chambermaid",
+      "summary": "每晚选择自己以外的两名存活玩家，得知其中几人今晚因自己的能力而醒来。",
+      "clarification": "醉毒仍被唤醒的玩家也计入；邪恶互认、身份通知和因他人能力醒来不计。选中死者须重选。",
+      "checked": "2026-11-13"
+    },
+    "noble": {
+      "name": "贵族",
+      "url": "https://wiki.bloodontheclocktower.com/Noble",
+      "summary": "开始时，得知三名玩家，其中恰好一人是邪恶阵营。",
+      "clarification": "允许间谍、隐士的合法错误识别；中途获得能力时也会得到信息。",
+      "checked": "2026-11-13"
+    },
+    "cannibal": {
+      "name": "食人族",
+      "url": "https://wiki.bloodontheclocktower.com/Cannibal",
+      "summary": "你拥有最近一名死于处决的玩家的能力；若他邪恶，你中毒，直到一名善良玩家死于处决。",
+      "clarification": "通常不会被告知获得了什么能力。处决死者或处决未致死不更新能力。食人族获得管家能力时会被告知此事。",
+      "checked": "2026-11-13"
+    },
+    "marionette": {
+      "name": "提线木偶",
+      "url": "https://wiki.bloodontheclocktower.com/Marionette",
+      "summary": "你以为自己是一个善良角色，但实际上不是。恶魔知道你是谁。[你与恶魔相邻]",
+      "clarification": "你是邪恶爪牙，没有所见善良角色的能力；首夜不参与爪牙互认，其他爪牙也不会获知你。",
+      "checked": "2026-11-13"
+    }
+  },
+  "verifiedNightOrder": {
+    "source": "https://script.bloodontheclocktower.com/assets/index-CkOerZ-F.js",
+    "sha256": "32a0f257cd87a64e65efb5ccc3126fd3327b3a4f35f89b6d94d4c2bbf36f4eaa",
+    "firstNight": [
+      "philosopher",
+      "minioninfo",
+      "demoninfo",
+      "snakecharmer",
+      "eviltwin",
+      "witch",
+      "cerenovus",
+      "clockmaker",
+      "dreamer",
+      "seamstress",
+      "mathematician"
+    ],
+    "otherNight": [
+      "philosopher",
+      "snakecharmer",
+      "witch",
+      "cerenovus",
+      "pithag",
+      "fanggu",
+      "nodashii",
+      "vortox",
+      "vigormortis",
+      "barber",
+      "sweetheart",
+      "sage",
+      "dreamer",
+      "flowergirl",
+      "towncrier",
+      "oracle",
+      "seamstress",
+      "juggler",
+      "mathematician"
+    ],
+    "matchesImplementation": true
+  },
+  "reviewMethod": "25 official role pages read via web tool; current public official script-tool asset downloaded and its two night orders compared with SCRIPTS.sv",
+  "playerBoardVersion": "2026-11-06-r2",
+  "playerBoardTextSha256": "2f35e3da6b35e0de04be5c2ce20c82058c740446e48df4a2fa8c8e9cb5b54039",
+  "scriptNightOrders": {
+    "tb": {
+      "firstNight": [
+        "evilinfo",
+        "poisoner",
+        "washerwoman",
+        "librarian",
+        "investigator",
+        "chef",
+        "empath",
+        "fortune",
+        "butler",
+        "spy"
+      ],
+      "otherNight": [
+        "poisoner",
+        "monk",
+        "imp",
+        "raven",
+        "empath",
+        "fortune",
+        "undertaker",
+        "butler",
+        "spy"
+      ]
+    },
+    "sv": {
+      "firstNight": [
+        "philosopher",
+        "evilinfo",
+        "snakecharmer",
+        "eviltwin",
+        "witch",
+        "cerenovus",
+        "clockmaker",
+        "dreamer",
+        "seamstress",
+        "mathematician"
+      ],
+      "otherNight": [
+        "philosopher",
+        "snakecharmer",
+        "witch",
+        "cerenovus",
+        "pithag",
+        "fanggu",
+        "nodashii",
+        "vortox",
+        "vigormortis",
+        "barber",
+        "sweetheart",
+        "sage",
+        "dreamer",
+        "flowergirl",
+        "towncrier",
+        "oracle",
+        "seamstress",
+        "juggler",
+        "mathematician"
+      ]
+    }
+  },
+  "extensions": {
+    "checked": "2026-11-13",
+    "scripts": {
+      "ngj": {
+        "name": "No Greater Joy",
+        "source": "https://bloodontheclocktower.com/pages/teensyville-no-greater-joy",
+        "version": "1.0.0",
+        "min": 6,
+        "max": 6,
+        "first": [
+          "investigator",
+          "empath",
+          "clockmaker",
+          "chambermaid"
+        ],
+        "other": [
+          "imp",
+          "sage",
+          "empath",
+          "chambermaid"
+        ]
+      },
+      "strings": {
+        "name": "Strings Pulling",
+        "source": "https://www.botcscripts.com/script/840",
+        "version": "1.0.0",
+        "min": 7,
+        "max": 10,
+        "first": [
+          "evilinfo",
+          "marionette",
+          "poisoner",
+          "washerwoman",
+          "librarian",
+          "investigator",
+          "chef",
+          "empath",
+          "fortune",
+          "butler",
+          "spy"
+        ],
+        "other": [
+          "poisoner",
+          "monk",
+          "imp",
+          "raven",
+          "empath",
+          "fortune",
+          "undertaker",
+          "butler",
+          "spy"
+        ]
+      },
+      "pies": {
+        "name": "Pies Baking",
+        "source": "https://www.botcscripts.com/script/1774/0.1.0",
+        "version": "0.1.0",
+        "min": 7,
+        "max": 10,
+        "first": [
+          "evilinfo",
+          "marionette",
+          "poisoner",
+          "washerwoman",
+          "librarian",
+          "chef",
+          "empath",
+          "fortune",
+          "butler",
+          "noble",
+          "spy"
+        ],
+        "other": [
+          "poisoner",
+          "monk",
+          "imp",
+          "raven",
+          "empath",
+          "fortune",
+          "butler",
+          "spy"
+        ]
+      }
+    },
+    "teensyville": "https://bloodontheclocktower.com/blogs/news/behind-the-curtain-6-the-teensyville-fair",
+    "notes": "6人不互认、不发恶魔伪装；No Greater Joy 男爵最多两名外来者；基础剧本此前核对日期仍见顶层 checked。"
+  },
+  "asylumAudit": {
+    "checked": "2026-11-14",
+    "version": "1.1.1",
+    "authorJson": "fixtures/asylum-v1.1.1.json",
+    "sources": [
+      "https://wiki.biligame.com/jbzlbwgwjcygf/游歌者",
+      "https://wiki.biligame.com/jbzlbwgwjcygf/殉教少女",
+      "https://wiki.biligame.com/jbzlbwgwjcygf/送报童",
+      "https://wiki.biligame.com/jbzlbwgwjcygf/玩偶"
+    ],
+    "details": "ASYLUM.md",
+    "unconfirmed": [
+      "雪人和隐士共存时的猜测次数按本地明示裁定，作者原手册链接失效。"
+    ]
+  }
+}
