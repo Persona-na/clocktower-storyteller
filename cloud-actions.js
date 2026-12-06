@@ -29,6 +29,16 @@ function playerActions(db,autoResolve){
   function submit(s,seat,b){
     const form=menus(s).find(f=>f.scope===b.scope && f.seat===seat);
     if(!form || form.kind==='question' || b.game!==s.startedSeq)fail('行动时机已变化，请刷新');
+    if(form.id==='nominate'){
+      const nominations=s.nominations||[];
+      if(s.phase!=='day'||s.executed||s.v5Outcome||s.currentVote||
+         (s.nominationRound!==s.round&&!nominations.length))fail('当前未开放新提名');
+      const actor=s.players.find(p=>p.seat===seat),target=s.players.find(p=>p.seat===b.answer?.targets?.[0]);
+      if(!actor?.alive||!target||nominations.some(n=>n.actor===actor.id||n.target===target.id))fail('今日提名资格或目标已变化');
+      if(pending(s).some(r=>r.form.id==='nominate'))fail('已有提名正在处理，请在该次结束后再提名');
+    }
+    if(form.id==='vote'&&s.currentVote?.debating)fail('请等待辩护结束后投票');
+    if(form.id==='psychopath'&&s.nominationRound===s.round)fail('提名已开放');
     const {targets,roles,pass}=b.answer||{};
     if(!Array.isArray(targets)||!Array.isArray(roles)||typeof pass!=='boolean')fail('无效选项');
     if(pass){

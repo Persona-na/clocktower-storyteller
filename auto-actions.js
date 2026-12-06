@@ -40,7 +40,7 @@ function createEngine(){
       if(form.id==='vote'){
         if(pendingVoters()[0]?.id!==actor.id)return null;
         recordVote(answer.roles[0]==='yes');
-      }else if(form.id==='nominate')nominate(actor.id,ids[0]);
+      }else if(form.id==='nominate')playerNominate(actor.id,ids[0]);
       else return null;
     }else if(form.kind==='private'&&form.id==='arcanist')swordArcGuess(actor,answer.roles[0]);
     else return null;

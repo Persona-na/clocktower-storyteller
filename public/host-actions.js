@@ -13,35 +13,35 @@ if(document.documentElement.classList.contains('cloud-host')){
     const v=S.currentVote,discussion=S.phase==='day'&&!v&&!S.executed&&!S.v5Outcome;
     const events=currentGameEvents();
     for(const p of S.players){
-      if(S.pending?.some(q=>q.kind==='notice'&&q.player===p.id))continue;
       const identity=role(p);
       const known=r=>identity===r || (p.role==='philosopher'&&p.gained===r) || (p.role==='alchemist'&&p.v5Alchemy===r) || (p.role==='arcanist'&&p.gained===r);
       function add(id,label,min,max,options={}){
         const kind=options.kind||'public';
-        const context=kind==='night'?S.revision:id==='goblin'||id==='potion_repeat'||id==='vote'?(v?.target||'')+'-'+S.nominations.length:'';
+        const context=kind==='night'?S.revision:id==='goblin'||id==='potion_repeat'||id==='vote'||id==='nominate'?(v?.target||'')+'-'+S.nominations.length:'';
         const scope=[S.startedSeq,S.round,S.phase,p.seat,id,context].join('/');
         if(events.some(e=>e.type==='player_action_confirmed'&&e.payload.scope===scope))return;
         out.push({id,label,seat:p.seat,scope,kind,min,max,targets:all,roles:[],...options});
       }
+      if(discussion && p.alive && nominationsOpen() && $('nominate') && !S.nominations.some(n=>n.actor===p.id)){
+        const available=S.players.filter(q=>!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
+        if(available.length)add('nominate','提名一名玩家',1,1,{kind:'table',targets:available});
+      }
+      if(S.phase==='day'&&v&&!v.debating&&pendingVoters()[0]?.id===p.id)
+        add('vote','对'+name(v.target)+'投票',0,0,{kind:'table',roles:[{id:'yes',label:'赞成'},{id:'no',label:'不赞成'}]});
+      if(S.pending?.some(q=>q.kind==='notice'&&q.player===p.id))continue;
       if(discussion && p.alive){
         if(known('artist')&&!abilityUsed(p,'artist'))add('artist_question','艺术家提问',0,0,{kind:'question'});
-        if($('nominate')&&!S.nominations.some(n=>n.actor===p.id)){
-          const available=S.players.filter(q=>!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
-          if(available.length)add('nominate','提名一名玩家',1,1,{kind:'table',targets:available});
-        }
         if(scriptId()==='tb'&&known('slayer')&&!p.used)add('slayer','猎手开枪',1,1);
         if(scriptRoles().includes('juggler')&&known('juggler')&&(p.firstDay||1)===S.round&&!p.juggle)
           add('juggler','杂耍猜测',0,5,{pairs:true,roles:pool()});
         if(isAsylum()&&known('bard')&&p.bardDay!==S.round)add('bard','游歌者公开选择',0,live.length,{targets:live});
         if(isAsylum()&&R[identity]?.[1]==='d')add('snowman_guess','公开猜测雪人',1,1);
         if(isAsylum()&&known('paperboy')&&p.news?.round===S.round&&!p.news.public)add('paperboy','公开宣读已收到的新闻',0,0);
-        if(isV5()&&known('psychopath')&&!S.nominations.length&&p.v5Psychopath!==S.round)add('psychopath','精神病患者公开选择',1,1);
+        if(isV5()&&known('psychopath')&&!nominationsOpen()&&p.v5Psychopath!==S.round)add('psychopath','精神病患者公开选择',1,1);
         if(scriptId()==='sword'&&known('elementalist')&&live.length<=5&&!abilityUsed(p,'elementalist'))add('elementalist','元素使公开处决',1,1);
         if(scriptId()==='sword'&&known('arcanist')&&p.arcPair&&!p.arcGuessed&&S.round===2)
           add('arcanist','猜测不在场角色',0,0,{kind:'private',roles:p.arcPair.map(id=>({id,label:R[id][0]}))});
       }
-      if(S.phase==='day'&&v&&pendingVoters()[0]?.id===p.id)
-        add('vote','对'+name(v.target)+'投票',0,0,{kind:'table',roles:[{id:'yes',label:'赞成'},{id:'no',label:'不赞成'}]});
       if(isV5()&&S.phase==='day'&&p.alive&&!S.v5Outcome){
         if(known('goblin')&&v?.target===p.id&&p.v5Goblin!==S.round)add('goblin','被提名时宣称哥布林',0,0);
         if(R[identity]?.[1]==='m'&&!S.v5DamselSpent)add('damsel','公开猜测落难少女',1,1);
@@ -107,12 +107,12 @@ if(document.documentElement.classList.contains('cloud-host')){
         button.actionReceipt=receipt;button.playerChoice=r.answer;
         toast('已填入玩家选择，请核对信息并按夜间 SOP 确认');return;
       }
-      if(f.kind==='table'&&!confirm(r.summary+'，确认按桌面情况记录？'))return;
+      if(f.kind==='table'&&f.id!=='nominate'&&!confirm(r.summary+'，确认按桌面情况记录？'))return;
       if(f.kind==='public'&&!confirm(r.summary+'。确认该玩家已在桌面公开此行动？'))return;
       received=receipt;
       try{
         const id=f.id;
-        if(id==='nominate')act(()=>nominate(p.id,q.id));
+        if(id==='nominate')act(()=>playerNominate(p.id,q.id));
         else if(id==='vote')act(()=>{if(pendingVoters()[0]?.id!==p.id)throw Error('投票顺序已变化');recordVote(roles[0]==='yes');});
         else if(id==='slayer'){select('shooter',p.id);select('shot',q.id);$('shoot').onclick();}
         else if(id==='juggler')act(()=>saveJuggle(p,ps.map((q,i)=>({player:q.id,role:roles[i]}))));
@@ -141,7 +141,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     for(const r of active){
       if(r.form.kind==='night'&&!r.answer.pass)apply(r);
       const line=document.createElement('p');line.textContent=r.seat+'号 · '+r.summary+' ';
-      const ok=document.createElement('button');ok.textContent=r.form.kind==='public'?'确认已公开并结算':r.form.kind==='night'?'采用玩家选择':'确认处理';
+      const ok=document.createElement('button');ok.textContent=r.form.kind==='public'?'确认已公开并结算':r.form.kind==='night'?'采用玩家选择':r.form.id==='nominate'?'处理提名触发的裁定':'确认处理';
       ok.onclick=()=>apply(r);
       const no=document.createElement('button');no.textContent='退回重选';no.onclick=async()=>{try{await roomRequest('/api/action-queue',{game:S.startedSeq,id:r.id});await sync();}catch(e){toast(e.message);}};
       line.append(ok,no);queue.append(line);
@@ -169,6 +169,22 @@ if(document.documentElement.classList.contains('cloud-host')){
     finally{sending='';}
   }
   window.syncPlayerActions=()=>{
+    if(S?.phase==='day'){
+      const nominateButton=$('nominate');
+      if(nominateButton){
+        for(const id of ['nom','target']){const label=$(id)?.closest('label');if(label)label.hidden=true;}
+        nominateButton.textContent=nominationsOpen()?'提名已开放':'开启提名阶段';
+        nominateButton.disabled=nominationsOpen()||S.executed;
+        nominateButton.onclick=()=>act(openNominations);
+      }
+      if(S.currentVote?.debating){
+        const button=document.createElement('button');
+        button.className='primary';button.id='startNominationVote';
+        button.textContent=name(S.currentVote.target)+'辩护结束，开始投票';
+        button.onclick=()=>act(startNominationVote);
+        if(!$(button.id))$('panel').prepend(button);
+      }
+    }
     for(const el of $('panel').querySelectorAll('#shoot,#juggleSave,#bardSave,#newsPublish,#snowSave,#v5DaySave,#klutzImmediateDone,[data-klutz]')){
       el.disabled=true;el.textContent='由玩家申报后确认公开';
     }

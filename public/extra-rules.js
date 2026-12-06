@@ -214,5 +214,5 @@ function extraNominate(a,b){
   if(extraEffective(target,'virgin')&&town){event('ability_triggered',{actor:b,ability:'virgin',target:a});execute(actor);toNight();pendingResult={title:'纯洁者能力触发',body:`${name(a)}立即被处决，今天结束。`};return;}
   pendingResult={title:'纯洁者首次提名已结算',body:'本次没有立即处决，继续正常投票；首次提名机会已消耗。'};
  }
- S.currentVote={id:S.seq,actor:a,target:b,votes:[],threshold:Math.ceil(S.players.filter(p=>p.alive).length/2)};event('vote_started',{nomination:S.currentVote.id});
+ S.currentVote={id:S.seq,actor:a,target:b,votes:[],threshold:Math.ceil(S.players.filter(p=>p.alive).length/2)};markVoteReady();
 }

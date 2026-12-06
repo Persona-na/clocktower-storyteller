@@ -80,6 +80,7 @@
       const art=el('art');art.hidden=!data.card?.portrait;
       if(data.card?.portrait && art.getAttribute('src')!==data.card.portrait)art.src=data.card.portrait;
       el('phase').textContent=data.phase==='ended'?['对局已结束',data.result].filter(Boolean).join(' · '):'第 '+data.round+' 轮 · '+({day:'白天',night:'夜晚'}[data.phase]||'对局');
+      if(data.nominationStatus)el('phase').textContent+=' · '+data.nominationStatus;
       drawActions(data.actions||[],data.game);
       el('reply').hidden=!data.allowQuestion;
       renderBoard(data);

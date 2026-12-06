@@ -76,7 +76,7 @@ function v5DayPanel(){
    a.v5Goblin=S.round;
   }
   if(r==='psychopath'){
-   if(v||currentGameEvents().some(e=>e.phase==='day'&&e.round===S.round&&e.type==='nomination_started')||a.v5Psychopath===S.round)throw Error('请在当天首次提名前记录，每天至多一次');
+   if(S.nominationRound===S.round||v||currentGameEvents().some(e=>e.phase==='day'&&e.round===S.round&&e.type==='nomination_started')||a.v5Psychopath===S.round)throw Error('请在说书人开放提名前记录，每天至多一次');
    a.v5Psychopath=S.round;
    if(activeAbility(a,r))v5Die(q,'psychopath');
   }
