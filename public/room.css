@@ -51,3 +51,11 @@
 .cloud-host #panel.await-night-choice>:not(#asylumWard):not([data-night-tool]){display:none}
 
 .cloud-host #panel [hidden]{display:none!important}
+
+#publicSeats{position:relative;isolation:isolate;width:100%;max-width:420px;aspect-ratio:4/5;margin:0 auto;padding:0;list-style:none}
+#publicSeats::before{content:"";position:absolute;inset:12% 11%;border-radius:50%;border:3px double #8b714b;background:radial-gradient(ellipse,#284a41,#19342e);z-index:-1}
+#publicSeats li{position:absolute;transform:translate(-50%,-50%);width:3.5em;text-align:center;font-size:12px;line-height:1.2}
+#publicSeats b{display:grid;place-items:center;width:30px;height:30px;margin:auto;border-radius:50%;background:#242a31;color:#f6f2e8;border:1px solid #9d8e79}
+#publicSeats .my-place b{border:2px solid #f1c873;color:#f1c873}
+#publicSeats span:not(:empty){display:block;overflow-wrap:anywhere;border-radius:4px;background:#212529;color:#fff;padding:2px}
+#rename>div{display:flex;align-items:center;gap:8px}#rename input{margin:4px 0;min-width:0}#rename button{width:auto;flex:none}

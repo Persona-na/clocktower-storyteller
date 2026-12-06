@@ -40,6 +40,8 @@ async function test(){
         clients.push(cookie);
         await lobby(cookie,{action:'ready',ready:true});
       }
+      assert.equal((await lobby(clients[0],{action:'nickname',nickname:'一二三四五六七'})).status,400);
+      assert.equal((await lobby(clients[0],{action:'nickname',nickname:'一二三四五👩‍🚀'})).status,200);
       const snapshot=await(await lobby(admin)).json();
       assert.deepEqual(snapshot.scripts,['tb']);
       const move={...snapshot,action:'move',from:1,to:2};
@@ -59,6 +61,10 @@ async function test(){
     assert.equal((await(await req('/api/player',clients[0])).json()).seat,2);
     assert.equal((await lobby('',{action:'join',invite:ticket.invite})).status,403);
     assert.equal((await(await lobby(admin,{action:'open'})).json()).waiting,false);
+    const roster=async cookie=>(await(await req('/api/player',cookie)).json()).members;
+    assert.deepEqual((await roster(clients[1]))[1],{seat:2,nickname:'一二三四五👩‍🚀'});
+    assert.equal((await req('/api/player',clients[0],{action:'nickname',game:1,seat:1,nickname:'夜鸦'})).status,200);
+    assert.deepEqual((await roster(clients[1])).slice(0,2),[{seat:1,nickname:''},{seat:2,nickname:'夜鸦'}]);
     const bind=async seat=>{
       const {invite}=await (await req('/api/room',admin,{action:'invite',game:1,seat})).json();
       const cookie=session(await req('/api/join','',{invite}));
@@ -89,6 +95,7 @@ async function test(){
     assert.equal((await(await req('/api/player',b)).json()).result,'未判胜负');
     const next=await(await lobby(admin,{action:'open'})).json();
     assert.equal(next.invite,ticket.invite);assert.equal(next.members.length,6);
+    assert.equal(next.members[1].nickname,'夜鸦');
     assert(next.members.every(m=>!m.ready));
     const retained=[replacement,b,...clients.slice(2)];
     for(let i=0;i<retained.length;i++){
