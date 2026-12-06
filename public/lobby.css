@@ -1,0 +1,11 @@
+#lobby[hidden],.waiting-room>header,.waiting-room>main{display:none}
+#lobby{box-sizing:border-box;max-width:850px;margin:1rem auto;padding:clamp(14px,3vw,32px);border:1px solid var(--line);border-radius:18px}
+#lobby header,.lobby-actions{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+#tableLink{box-sizing:border-box;width:100%;margin:1rem 0;padding:.65rem}
+.waiting-table{position:relative;width:min(100%,620px);aspect-ratio:1;margin:auto;display:grid;place-items:center;isolation:isolate}
+.waiting-table:before{content:'';position:absolute;inset:13%;border-radius:50%;border:5px double #997747;background:radial-gradient(ellipse at 40% 38%,#544638,#332921 72%);box-shadow:0 8px 20px #0005;z-index:-1}
+#tableCount{color:#f4e1bf;font-size:clamp(16px,3vw,26px)}
+.waiting-seat{position:absolute;transform:translate(-50%,-50%);touch-action:none;cursor:grab;display:grid;justify-items:center;min-width:0;padding:.3em .45em;font-size:clamp(11px,2.8vw,16px)}
+.waiting-seat[data-ready=true]{border-color:#8ab69b;color:#bce3c9}
+.waiting-seat[aria-pressed=true]{outline:2px solid #ffcf6d}
+#tableHint{min-height:1.5em}
