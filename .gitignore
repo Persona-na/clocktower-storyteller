@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.sqlite*
+data/*
+!data/.gitkeep
+node_modules/
+public/portraits/manifest.json
+public/portraits/expanded-v1/prompts.json
