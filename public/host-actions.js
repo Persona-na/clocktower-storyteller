@@ -142,7 +142,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     el.value=value;if(el.value!==String(value))throw Error('选项已变化，请重新申报');
     el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
   }
-  function apply(r){
+  function apply(r,judgment={}){
     if(busy)return;
     const f=currentForms.find(f=>f.scope===r.scope);
     if(!f || published!==S.startedSeq+'/'+S.revision)return toast('行动时机已变化，请刷新');
@@ -193,28 +193,18 @@ if(document.documentElement.classList.contains('cloud-host')){
       try{
         const id=f.id;
         if(id==='artist_question'){
-          select('artistActor',p.id);$('artistQuestion').value=r.answer.question;
-          const button=$('artistSend');
-          button.artistRequest={actor:p.id,question:r.answer.question,receipt};
-          if(!button.dataset.directed){
-            button.dataset.directed='1';const handler=button.onclick;
-            button.onclick=()=>{
-              const expected=button.artistRequest;
-              if($('artistActor').value!==expected.actor||$('artistQuestion').value!==expected.question)return toast('请采用玩家提交的问题');
-              received=expected.receipt;try{return handler();}finally{received=null;}
-            };
-          }
-          button.closest('details')?.setAttribute('open','');button.scrollIntoView({block:'center'});
+          const resolve=isExpandedScript()?extraArtist:giveArtist;
+          act(()=>resolve(p,r.answer.question,judgment.truth.value,judgment.answer.value));
         }else if(id==='nominate')act(()=>playerNominate(p.id,q.id));
         else if(id==='vote')act(()=>{if(pendingVoters()[0]?.id!==p.id)throw Error('投票顺序已变化');recordVote(roles[0]==='yes');});
-        else if(id==='slayer'){select('shooter',p.id);select('shot',q.id);$('shoot').onclick();}
+        else if(id==='slayer')act(()=>(isExpandedScript()?extraShoot:resolveTbShot)(p,q,!!judgment.recluse?.checked));
         else if(id==='juggler')act(()=>saveJuggle(p,ps.map((q,i)=>({player:q.id,role:roles[i]}))));
         else if(id==='bard')act(()=>asylumBard(p,ps.map(q=>q.id)));
         else if(id==='paperboy')act(()=>asylumPublishNews(p));
         else if(id==='snowman_guess')act(()=>asylumSnowGuess(p,q));
         else if(id==='klutz')act(()=>resolveKlutz(S.pending.find(x=>x.kind==='klutz'&&x.player===p.id),q));
         else if(['goblin','psychopath','damsel'].includes(id)){
-          select('v5DayAbility',id);select('v5Actor',p.id);if(q)select('v5DayTarget',q.id);$('v5DaySave').onclick();
+          act(()=>resolveV5Declaration(id,p,q));
         }else if(id==='elementalist')act(()=>swordElementalist(p,q));
         else if(id==='arcanist')act(()=>swordArcGuess(p,roles[0]));
         else if(id.startsWith('potion_'))act(()=>{
@@ -274,7 +264,22 @@ if(document.documentElement.classList.contains('cloud-host')){
       const line=document.createElement('p');line.textContent=r.seat+'号 · '+r.summary+' ';
       const ok=document.createElement('button');
       ok.textContent=r.form.kind==='night'?'确认本夜放弃':r.form.kind==='public'?'确认已公开并结算':r.form.id==='nominate'?'处理提名触发的裁定':'确认处理';
-      ok.onclick=()=>apply(r);line.append(ok,no);requests.append(line);
+      const judgment={};
+      if(r.form.id==='slayer'&&S.players.some(p=>p.seat===r.answer.targets[0]&&p.role==='recluse')){
+        const label=document.createElement('label');judgment.recluse=document.createElement('input');
+        judgment.recluse.type='checkbox';label.append(judgment.recluse,'隐士此次识别为恶魔');line.append(label);
+      }
+      if(r.form.id==='artist_question'&&buildForms().some(f=>f.seat===r.seat&&f.id==='artist_question')){
+        const actor=S.players.find(p=>p.seat===r.seat),labels={yes:'是',no:'否',unknown:'不知道'};
+        for(const [key,title] of [['truth','真实答案'],['answer','告知玩家']]){
+          const label=document.createElement('label');judgment[key]=document.createElement('select');
+          label.append(title,judgment[key]);line.append(label);
+        }
+        for(const [key,title] of Object.entries(labels))judgment.truth.add(new Option(title,key));
+        const options=()=>judgment.answer.replaceChildren(...artistChoices(actor,judgment.truth.value).map(k=>new Option(labels[k],k)));
+        judgment.truth.onchange=options;options();
+      }
+      ok.onclick=()=>apply(r,judgment);line.append(ok,no);requests.append(line);
     }
   }
   async function sync(){
@@ -310,6 +315,7 @@ if(document.documentElement.classList.contains('cloud-host')){
       if(pass)pass.hidden=true;
     }
     if(S?.phase==='day'){
+      panel.querySelectorAll('[data-local-day]').forEach(el=>el.remove());
       instructionPanel();
       const nominateButton=$('nominate');
       if(nominateButton){
@@ -326,9 +332,7 @@ if(document.documentElement.classList.contains('cloud-host')){
         if(!$(button.id))$('panel').prepend(button);
       }
     }
-    for(const el of $('panel').querySelectorAll('#shoot,#juggleSave,#bardSave,#newsPublish,#snowSave,#v5DaySave,#klutzImmediateDone,[data-klutz]')){
-      el.disabled=true;el.textContent='由玩家申报后确认公开';
-    }
+    if(S?.phase==='night'&&$('klutzImmediateDone'))$('klutzImmediateDone').disabled=true;
     signature='';
     sync();
   };

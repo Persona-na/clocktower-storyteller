@@ -14,6 +14,9 @@ function cloudGateway(db, secret, lobby, actions) {
   db.exec(`CREATE TABLE IF NOT EXISTS seats_cloud (
     game INTEGER, seat INTEGER, invite TEXT UNIQUE, session TEXT UNIQUE, card TEXT,
     PRIMARY KEY(game,seat));
+    CREATE TABLE IF NOT EXISTS player_feedback_cloud(
+      id INTEGER PRIMARY KEY, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      game INTEGER, phase TEXT NOT NULL, seat INTEGER NOT NULL, content TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS mail_cloud (
     id INTEGER PRIMARY KEY, game INTEGER, seat INTEGER, sender TEXT, content TEXT);
   `);
@@ -60,6 +63,18 @@ function cloudGateway(db, secret, lobby, actions) {
       return json({ok:true});
     }
     const sessionHash=digest(cookie.ct_player||'');
+    if(route==='/api/feedback'){
+      if(!post)reject(405,'请使用提交按钮');
+      const {text}=await input();
+      const room=lobby.read(),state=room?null:current();
+      const seat=room?room.members.findIndex(member=>member.session===sessionHash)+1:
+        db.prepare('SELECT seat FROM seats_cloud WHERE game=? AND session=?').get(state?.startedSeq??-1,sessionHash)?.seat;
+      if(!seat)reject(403,'请先入座再提交反馈');
+      if(typeof text!=='string'||!text.trim()||text.length>2000)reject(400,'请填写 1–2000 字的反馈');
+      db.prepare('INSERT INTO player_feedback_cloud(game,phase,seat,content) VALUES(?,?,?,?)')
+        .run(state?.startedSeq??null,state?.phase??'waiting',seat,text.trim());
+      return json({ok:true});
+    }
     if (route==='/api/lobby') {
       if (!admin && !post) reject(403,'需要说书人登录');
       if (!post && req.method==='GET') return json(lobby.view(lobby.host(),null,true));

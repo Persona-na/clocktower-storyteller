@@ -21,6 +21,25 @@
       await roomRequest('/api/lobby',{action:'join',invite:invite.slice(5)});
     }else await roomRequest('/api/join',{invite});history.replaceState(null,'','/player');}
   }catch(err){status(err.message);return;}
+  const feedback=el('feedbackDialog'),feedbackText=el('feedbackText'),sendFeedback=el('sendFeedback');
+  el('openFeedback').onclick=()=>{
+    el('feedbackSaved').hidden=true;el('feedbackError').textContent='';feedback.showModal();
+  };
+  el('closeFeedback').onclick=()=>feedback.close();
+  feedback.oncancel=e=>{if(sendFeedback.disabled)e.preventDefault();};
+  el('feedbackForm').onsubmit=async e=>{
+    e.preventDefault();
+    if(sendFeedback.disabled)return;
+    const text=feedbackText.value.trim();
+    if(!text){el('feedbackError').textContent='请填写反馈内容';feedbackText.focus();return;}
+    sendFeedback.disabled=el('closeFeedback').disabled=feedbackText.readOnly=true;
+    try{
+      await roomRequest('/api/feedback',{text});
+      feedbackText.value='';feedback.close();el('feedbackSaved').hidden=false;
+
+    }catch(error){el('feedbackError').textContent=error.message;}
+    finally{sendFeedback.disabled=el('closeFeedback').disabled=feedbackText.readOnly=false;}
+  };
   const drawActions=playerActionControls(body=>roomRequest('/api/player',body));
   const drawNight=playerActionControls(async body=>{
     await roomRequest('/api/player',body);
@@ -36,6 +55,7 @@
     const key=JSON.stringify([data.seat,data.members]);
     const mine=data.members.find(m=>m.seat===data.seat);
     if(!mine)return;
+    el('openFeedback').hidden=false;
     seatKey=data.waiting?'waiting':data.game;
     ownName=mine.nickname||'';
     if(!draft&&!saving)nickname.value=ownName;
@@ -147,7 +167,7 @@
       if(mail!==lastMail){lastMail=mail;showRoomMail(el('mail'),data.messages.filter(m=>m.sender!=='公开播报'));}el('seat').hidden=el('chat').hidden=false;status(manual?'已刷新':'');
     }catch(err){
       status(err.message);
-      if([403,409].includes(err.status)){hideBoard();el('publicTable').hidden=true;el('waiting').hidden=el('seat').hidden=el('chat').hidden=true;el('heading').textContent='当前未入座';delay=0;return;}
+      if([403,409].includes(err.status)){hideBoard();feedback.close();el('openFeedback').hidden=true;el('publicTable').hidden=true;el('waiting').hidden=el('seat').hidden=el('chat').hidden=true;el('heading').textContent='当前未入座';delay=0;return;}
     }finally{loading=false;refreshButton.disabled=false;if(delay)timer=setTimeout(refresh,delay);}
 
   }

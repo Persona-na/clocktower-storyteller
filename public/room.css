@@ -59,3 +59,9 @@
 #publicSeats .my-place b{border:2px solid #f1c873;color:#f1c873}
 #publicSeats span:not(:empty){display:block;overflow-wrap:anywhere;border-radius:4px;background:#212529;color:#fff;padding:2px}
 #rename>div{display:flex;align-items:center;gap:8px}#rename input{margin:4px 0;min-width:0}#rename button{width:auto;flex:none}
+
+#feedbackDialog{width:min(400px,92vw);max-height:85dvh;overflow:auto}
+#feedbackDialog::backdrop{background:rgba(6,10,16,.75)}
+#feedbackDialog textarea{min-height:7em;margin-bottom:0}
+#feedbackDialog footer{display:flex;justify-content:flex-end;gap:8px}
+#feedbackError:empty{display:none}
