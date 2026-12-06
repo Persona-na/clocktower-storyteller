@@ -5,11 +5,12 @@
   el('landing').hidden=true;
   if(location.pathname!=='/player'){
     el('login').hidden=false;
-    el('signin').onsubmit=async e=>{
-      e.preventDefault();
-      try{await roomRequest('/api/login',{key:el('key').value});location.replace('/host');}
+    const access=new URLSearchParams(location.hash.slice(1)).get('access');
+    if(access){
+      status('正在进入说书人后台…');
+      try{await roomRequest('/api/login',{access});location.reload();}
       catch(err){status(err.message);}
-    };
+    }
     return;
   }
   const invite=location.hash.slice(1);
