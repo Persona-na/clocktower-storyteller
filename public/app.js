@@ -129,8 +129,8 @@ function boardVoteMarkup(){
  const v=S.phase==='day'?S.currentVote:null,p=v&&pendingVoters(v)[0];if(!p||v.debating)return '';
  const i=S.players.findIndex(q=>q.id===p.id),angle=i*2*Math.PI/S.players.length,x=Math.sin(angle),y=-Math.cos(angle),horizontal=Math.abs(x)>.55;
  const offset=horizontal?`margin-left:${x>0?-155:155}px`:`margin-top:${y>0?-155:155}px`;
- const online=document.documentElement?.classList?.contains('cloud-host');
- return `<div class="board-vote ${horizontal?'beside':'above-below'}" role="group" aria-label="${p.seat}号投票" style="left:${50+39*x}%;top:${50+39*y}%;${offset}"><strong>${p.seat}号 · ${online?'等待玩家投票':'请计票'}</strong><span>是否赞成处决${esc(name(v.target))}？</span><small>已记 ${v.votes.length}/${voteOrder(v).length} · 赞成 ${v.votes.filter(q=>q.yes).length} · 门槛 ${v.threshold}</small>${!p.alive?'<em>赞成将消耗死亡票</em>':''}${online?'':'<div><button id="boardVoteYes" class="primary">赞成</button><button id="boardVoteNo">不赞成</button></div>'}</div>`;
+ if(document.documentElement?.classList?.contains('cloud-host'))return '';
+ return `<div class="board-vote ${horizontal?'beside':'above-below'}" role="group" aria-label="${p.seat}号投票" style="left:${50+39*x}%;top:${50+39*y}%;${offset}"><strong>${p.seat}号 · 请计票</strong><span>是否赞成处决${esc(name(v.target))}？</span><small>已记 ${v.votes.length}/${voteOrder(v).length} · 赞成 ${v.votes.filter(q=>q.yes).length} · 门槛 ${v.threshold}</small>${!p.alive?'<em>赞成将消耗死亡票</em>':''}<div><button id="boardVoteYes" class="primary">赞成</button><button id="boardVoteNo">不赞成</button></div></div>`;
 }
 function voteOrder(v=S.currentVote){return orderedVoters(S.players,v)}
 function pendingVoters(v=S.currentVote){return voteOrder(v).filter(p=>!v.votes.some(x=>x.player===p.id))}
