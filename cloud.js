@@ -47,8 +47,11 @@ function cloudGateway(db, secret, lobby) {
       return JSON.parse(Buffer.concat(chunks).toString());
     }
     if (route==='/api/login' && post) {
-      const {key}=await input();
-      if (typeof key!=='string'||digest(key)!==digest(secret)) reject(403,'登录口令不正确');
+      const {access}=await input();
+      const expected=process.env.STORYTELLER_LINK_SHA256 || '';
+      if (!/^[a-f0-9]{64}$/.test(expected) || typeof access!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(access) ||
+          !crypto.timingSafeEqual(Buffer.from(digest(access),'hex'),Buffer.from(expected,'hex')))
+        reject(403,'专属链接无效，请使用你保存的说书人链接');
       lobby.host();
       setCookie('ct_admin',adminSession);
       return json({ok:true});

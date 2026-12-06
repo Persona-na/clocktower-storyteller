@@ -7,14 +7,23 @@ const {once}=require('node:events');
 async function test(){
   const dir=mkdtempSync(join(tmpdir(),'clocktower-room-'));
   const key='local-test-only-'.repeat(4);
-  const child=spawn(process.execPath,[join(__dirname,'server.js')],{env:{...process.env,PORT:'0',GAME_DB_FILE:join(dir,'db'),STORYTELLER_KEY:key}});
+  const crypto=require('node:crypto');
+  const access=crypto.randomBytes(32).toString('base64url');
+  const linkHash=crypto.createHash('sha256').update(access).digest('hex');
+  const child=spawn(process.execPath,[join(__dirname,'server.js')],{env:{...process.env,PORT:'0',GAME_DB_FILE:join(dir,'db'),STORYTELLER_KEY:key,STORYTELLER_LINK_SHA256:linkHash}});
   try {
     const [line]=await once(child.stdout,'data');
     const base=line.toString().trim();
     const req=(path,cookie='',body)=>fetch(base+path,{method:body?'POST':'GET',headers:{cookie,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
     const session=r=>r.headers.get('set-cookie').split(';')[0];
     assert.equal((await req('/api/game')).status,403);
-    const admin=session(await req('/api/login','',{key}));
+    for(const body of [{key},{access:key},{access:'x'.repeat(43)},{}]){
+      const result=await req('/api/login','',body);
+      assert.equal(result.status,403);assert.equal(result.headers.get('set-cookie'),null);
+    }
+    const admin=session(await req('/api/login','',{access}));
+    assert.equal((await req('/api/game',admin)).status,200);
+    assert.doesNotMatch(await(await req('/host')).text(),/type="password"/);
     const state={script:'tb',players:[{id:'a',seat:1,role:'drunk',shown:'chef',alignment:'good'},{id:'b',seat:2,role:'imp',shown:'imp',alignment:'evil'}],round:1,phase:'night',effects:[],startedSeq:1};
     for(let seat=3;seat<=6;seat++) state.players.push({id:'p'+seat,seat,role:'chef',shown:'chef',alignment:'good'});
     const lobby=(cookie,body)=>req('/api/lobby',cookie,body);
