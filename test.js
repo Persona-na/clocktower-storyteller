@@ -22,6 +22,11 @@ run(`S={players:[{id:'a',seat:1,name:'A',role:'imp',alive:true},{id:'b',seat:2,n
 // Ordinary starting information is only provided at seven or more players.
 run(`S.players.push(...['chef','empath','monk','soldier'].map((role,i)=>({id:'good'+i,seat:i+4,role,alive:true})))`);
 assert.equal(run("evilMessages().length"),3);assert.equal(run("evilMessages().find(m=>m.recipient==='b').text.includes('厨师')"),false);assert.equal(run("evilMessages().find(m=>m.recipient==='a').text.includes('厨师')"),true);
+const preview=run("evilMessages(['virgin','slayer','recluse'])");
+assert(preview.find(m=>m.recipient==='a').text.includes('隐士'));
+assert(!preview.find(m=>m.recipient==='b').text.includes('隐士'));
+assert.equal(run("S.bluffs.join(',')"),'chef,saint,monk');
+assert.equal(run("demonBluffCandidates('tb',[{role:'drunk',shown:'chef'}]).some(k=>['drunk','chef','imp','baron'].includes(k))"),false);
 run("deliverEvil('a');deliverEvil('b')");assert.equal(run("S.done.includes('evilinfo')"),false);run("deliverEvil('c')");assert.equal(run("S.done.includes('evilinfo')"),true);assert.throws(()=>run("deliverEvil('a')"));run("S.round=2;S.done=[]");assert.equal(run("taskList().some(t=>t.r==='spy')"),true);assert.equal(run("taskList().some(t=>t.r==='evilinfo')"),false);
 run(`S={players:[{id:'a',seat:1,name:'A',role:'chef',alive:true},{id:'b',seat:2,name:'B',role:'virgin',alive:true},{id:'c',seat:3,name:'C',role:'imp',alive:true},{id:'d',seat:4,name:'D',role:'soldier',alive:true},{id:'e',seat:5,name:'E',role:'monk',alive:true}],effects:[],done:[],phase:'day',round:1,seq:0,events:[],nominations:[]};nominate('a','b')`);assert.equal(run('S.players[0].alive'),false);assert.equal(run('S.phase'),'night');assert.equal(run('pendingResult.title'),'纯洁者能力触发');assert.equal(run("S.events.some(e=>e.type==='ability_triggered')"),true);
 console.log('PASS: per-recipient evil information, no bluff leakage to minions, delivery completion/deduplication, Spy every night, Virgin execution/result dialog');

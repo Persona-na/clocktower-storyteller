@@ -82,7 +82,7 @@ function swordDayPanel(){
   $('nominate').onclick=()=>act(()=>nominate($('nom').value,$('target').value));
   $('endday').onclick=()=>act(()=>{if(!confirm(leader?'处决'+name(leader.target)+'并结束白天？':'无人被处决，结束白天？'))return;if(leader)questVoteExecution(leader);else toNight()});
  }
- const add=(p,label,fn)=>{const b=document.createElement('button');b.textContent=name(p.id)+' · '+label;b.onclick=()=>act(fn);$('swActions').appendChild(b)};
+ const add=(p,label,fn)=>{const b=document.createElement('button');b.dataset.nightTool='';b.textContent=name(p.id)+' · '+label;b.onclick=()=>act(fn);$('swActions').appendChild(b)};
  for(const p of S.players){
   if(!document.documentElement?.classList?.contains('cloud-host')&&!v&&p.alive&&hasAbility(p,'elementalist')&&!abilityUsed(p,'elementalist')&&swordLive().length<=5)add(p,'元素使公开处决',()=>swordElementalist(p,swordPick('公开选择处决对象',S.players)));
   if(!document.documentElement?.classList?.contains('cloud-host')&&p.alive&&hasAbility(p,'arcanist')&&p.arcPair&&!p.arcGuessed&&S.round===2)add(p,'私下猜测场外角色',()=>swordArcGuess(p,swordSelect('玩家的猜测',p.arcPair.map(k=>({k,label:R[k][0]}))).k));
@@ -109,6 +109,6 @@ function swordCustomButtons(add){
 function swordAppendNightTools(){
  const panel=$('panel');
  swordCustomButtons((p,label,fn)=>{
-  const b=document.createElement('button');b.textContent=name(p.id)+' · '+label;b.onclick=()=>act(fn);panel.appendChild(b);
+  const b=document.createElement('button');b.dataset.nightTool='';b.textContent=name(p.id)+' · '+label;b.onclick=()=>act(fn);panel.appendChild(b);
  });
 }

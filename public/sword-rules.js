@@ -308,7 +308,7 @@ function swordTasks(){
  return tasks.filter(t=>!S.done.includes(t.key));
 }
 const swordType={t:'镇民',o:'外来者',m:'爪牙',d:'恶魔'};
-function swordInfo(t,ps){
+function swordInfo(t,ps, bluffs=S.bluffs||[]){
  const {r,p}=t,broken=poison(p),all=S.players,roles=SCRIPTS.sword.roles;
  const texts=[],add=(text,data)=>texts.push({text,data});
  const types=q=>swordRegistered(q).map(r=>R[r][1]);
@@ -316,7 +316,7 @@ function swordInfo(t,ps){
  const yesno=(bits)=>{for(const v of [true,false])if(broken||bits.includes(v))add(v?'是。':'否。')};
  if(r==='minioninfo'||r==='demoninfo'){
   const evil=all.filter(q=>R[swordApparentRole(q)][1]==='m').filter(q=>q!==p).map(q=>name(q.id)).join('、')||'无';
-  add(r==='demoninfo'?'爪牙：'+evil+'。可用伪装：'+S.bluffs.map(r=>R[r][0]).join('、')+'。':'恶魔：'+all.filter(swordReadsDemon).map(q=>name(q.id)).join('、')+'。其他爪牙：'+evil+'。');
+  add(r==='demoninfo'?'爪牙：'+evil+'。可用伪装：'+bluffs.map(r=>R[r][0]).join('、')+'。':'恶魔：'+all.filter(swordReadsDemon).map(q=>name(q.id)).join('、')+'。其他爪牙：'+evil+'。');
  }else if(r==='hostess'){
   for(let i=0;i<all.length;i++)for(const b of all.slice(i+1)){const a=all[i];if(broken||[a,b].some((q,j)=>swordRegistered(q).includes('hero')&&types([b,a][j]).some(x=>x!=='t')))add(name(a.id)+'与'+name(b.id)+'之中，一位是勇者，另一位是非镇民。')}
  }else if(r==='arcanist'){

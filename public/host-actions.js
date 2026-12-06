@@ -3,7 +3,18 @@
 if(document.documentElement.classList.contains('cloud-host')){
   const queue=document.createElement('section');
   queue.hidden=true;queue.setAttribute('aria-label','玩家待处理行动');
-  $('panel').before(queue);
+  const panel=$('panel'),heading=document.createElement('h2'),requests=document.createElement('div');
+  heading.textContent='待处理行动';
+  queue.append(heading,requests);
+  panel.before(queue);
+  function showWorkbench(waiting,hasRequests){
+    const night=S?.phase==='night';
+    if(night&&panel.parentElement!==queue)queue.append(panel);
+    if(!night&&panel.parentElement===queue)queue.after(panel);
+    panel.classList.toggle('await-night-choice',!!(night&&waiting));
+    const tools=panel.querySelector('#asylumWard:not(:empty),[data-night-tool]');
+    queue.hidden=!(hasRequests||(night&&(!waiting||tools)));
+  }
   let published='',sending='',signature='',currentForms=[],received=null;
   const pool=()=>scriptRoles().map(id=>({id,label:R[id][0]}));
   function forms(){
@@ -123,7 +134,7 @@ if(document.documentElement.classList.contains('cloud-host')){
           };
         }
         button.actionReceipt=receipt;button.playerChoice=r.answer;
-        toast('已填入玩家选择，请核对信息并按夜间 SOP 确认');return;
+        return;
       }
       if(f.kind==='table'&&f.id!=='nominate'&&!confirm(r.summary+'，确认按桌面情况记录？'))return;
       if(f.kind==='public'&&!confirm(r.summary+'。确认该玩家已在桌面公开此行动？'))return;
@@ -170,17 +181,17 @@ if(document.documentElement.classList.contains('cloud-host')){
       const button=$('resolve')||$('swResolve');
       if(button && (!request||request.answer.pass))button.disabled=true;
     }
+    showWorkbench(form&&(!request||request.answer.pass),active.length);
     const key=JSON.stringify(active.map(r=>r.id));if(signature===key)return;signature=key;
-    queue.hidden=!active.length;queue.replaceChildren();
-    if(!active.length)return;
-    const h=document.createElement('h2');h.textContent='玩家待处理行动';queue.append(h);
+    requests.replaceChildren();
     for(const r of active){
       if(r.form.kind==='night'&&!r.answer.pass)apply(r);
       const line=document.createElement('p');line.textContent=r.seat+'号 · '+r.summary+' ';
       const ok=document.createElement('button');ok.textContent=r.form.kind==='public'?'确认已公开并结算':r.form.kind==='night'?(r.answer.pass?'确认本夜放弃':'查看待确认行动'):r.form.id==='nominate'?'处理提名触发的裁定':'确认处理';
       ok.onclick=()=>apply(r);
       const no=document.createElement('button');no.textContent='退回重选';no.onclick=async()=>{try{await roomRequest('/api/action-queue',{game:S.startedSeq,id:r.id});await sync();}catch(e){toast(e.message);}};
-      line.append(ok,no);queue.append(line);
+      if(r.form.kind!=='night'||r.answer.pass)line.append(ok);
+      line.append(no);requests.append(line);
     }
   }
   async function sync(){
@@ -205,7 +216,9 @@ if(document.documentElement.classList.contains('cloud-host')){
     finally{sending='';}
   }
   window.syncPlayerActions=()=>{
-    if(S?.phase==='night'&&forms().some(f=>f.kind==='night')){
+    const waiting=S?.phase==='night'&&forms().some(f=>f.kind==='night');
+    showWorkbench(waiting,false);
+    if(waiting){
       signature='';
       const input=$('seatInput')||$('swSeats');
       if(input){input.readOnly=true;input.placeholder='等待玩家选择座号';}
@@ -232,6 +245,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     for(const el of $('panel').querySelectorAll('#shoot,#juggleSave,#bardSave,#newsPublish,#snowSave,#v5DaySave,#klutzImmediateDone,[data-klutz]')){
       el.disabled=true;el.textContent='由玩家申报后确认公开';
     }
+    signature='';
     sync();
   };
   window.syncPlayerActions();setInterval(sync,2000);
