@@ -7,7 +7,7 @@ function v5NightPanel(t){
  const refresh=()=>{
   let choices=[],error='';
   try{choices=v5Choices(t,ids())}catch(e){if(t.r==='chambermaid'&&$('seatInput').value.trim())error=e.message}
-  $('v5Options').innerHTML=error?'<p class="notice">'+esc(error)+'</p>':choices.length?'<label>本次选项<select id="v5Choice">'+(t.r==='general'?'<option value="">请选择局势</option>':'')+choices.map(o=>'<option value="'+esc(o.value)+'">'+esc(o.label)+'</option>').join('')+'</select></label>':'';
+  $('v5Options').innerHTML=error?'<p class="notice">'+esc(error)+'</p>':choices.length?'<label>'+(t.r==='sailor'?'说书人裁定 · 谁醉酒':'本次选项')+'<select id="v5Choice">'+(t.r==='general'||t.r==='sailor'?'<option value="">请选择</option>':'')+choices.map(o=>'<option value="'+esc(o.value)+'">'+esc(o.label)+'</option>').join('')+'</select></label>':'';
   const preview=()=>{
    const message=v5NightMessage(t,choices.find(o=>o.value===$('v5Choice')?.value))||$('v5Fake')?.value.trim()||'';
    $('v5Preview').textContent=message;

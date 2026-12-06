@@ -54,10 +54,11 @@ function playerActions(db,autoResolve){
     const summary=form.label+(pass?' · 本次放弃':choices.length?' · '+choices.join('、'):'');
     const old=pending(s).find(r=>r.seat===seat&&r.scope===form.scope);
     if(old && JSON.stringify(old.answer)===JSON.stringify(answer))return {automatic:false};
+    if(old&&form.kind==='night')fail('本步选择已提交，等待说书人处理');
     if(old)db.prepare("UPDATE action_request_cloud SET status='replaced' WHERE id=?").run(old.id);
     const inserted=db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
       .run(s.startedSeq,seat,form.scope,JSON.stringify(form),JSON.stringify(answer),summary);
-    if(autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
+    if(s.phase!=='night'&&autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
     mail(s.startedSeq,seat,summary+(form.kind==='public'?' · 等待说书人确认公开':' · 选择已记录'));
     return {automatic:false};
   }
@@ -79,7 +80,14 @@ function playerActions(db,autoResolve){
   // Called inside the game-save transaction, before any effects or mail are committed.
   function consume(state,events,id){
     const guarded=events.map(publicEvent).filter(Boolean);
-    if(!id && !guarded.length)return;
+    const sailor=events.find(e=>e.type==='ability_chosen'&&e.payload.ability==='sailor');
+    if(!id && !guarded.length&&!sailor)return;
+    if(sailor&&!id){
+      const old=JSON.parse(db.prepare("SELECT state FROM games WHERE id='local'").get().state);
+      const p=old.players.find(p=>p.id===sailor.payload.actor);
+      if(p?.role==='sailor'||p?.shown==='sailor'||menus(old).some(f=>f.kind==='night'&&f.seat===p?.seat))fail('水手需要先在玩家端选择目标');
+      if(!guarded.length)return;
+    }
     const r=pending(state).find(r=>r.id===id);
     if(!r||guarded.some(k=>k!==r.form.id))fail('请先由对应玩家申报，再从待处理行动确认');
     const row=db.prepare("SELECT state FROM games WHERE id='local'").get();
@@ -87,6 +95,8 @@ function playerActions(db,autoResolve){
     const current=menus(old).find(f=>f.scope===r.scope && f.seat===r.seat);
     if(!current)fail('行动时机已变化');
     const seatOf=id=>old.players.find(p=>p.id===id)?.seat;
+    if(sailor&&(r.form.kind!=='night'||seatOf(sailor.payload.actor)!==r.seat||
+       JSON.stringify(sailor.payload.targets.map(seatOf))!==JSON.stringify(r.answer.targets)))fail('水手目标必须与玩家提交一致');
     if(r.answer.targets.some(n=>!current.targets.includes(n))||r.answer.roles.some(k=>!current.roles.some(o=>o.id===k)))fail('所选目标已变化，请退回重选');
     for(const e of events.filter(e=>publicEvent(e))){
       const p=e.payload;

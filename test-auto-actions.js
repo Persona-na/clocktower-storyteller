@@ -7,21 +7,13 @@ function game(first,second='chef'){
 }
 const form={id:'night',kind:'night',seat:1,scope:'test'},answer={targets:[2],roles:[],pass:false};
 const original=game('imp');
-const killed=resolve(original,form,answer,7);
-assert.equal(killed.state.players[1].alive,false);
-assert.equal(original.players[1].alive,true);
-assert.equal(killed.state.undo.state.players[1].alive,true);
-assert(killed.events.at(-1).payload.automatic);
-assert(!killed.events.some(e=>e.type==='information_delivered'));
-const protectedResult=resolve(game('imp','soldier'),form,answer,8);
-assert(protectedResult.state.players[1].alive);
-assert.equal(resolve(game('imp','mayor'),form,answer,9),null);
-assert.equal(resolve(game('fortune'),form,{...answer,targets:[2,3]},10),null);
+for(const role of ['imp','poisoner','sailor','fortune','seamstress']){
+ const state=game(role);
+ assert.equal(resolve(state,form,answer,7),null);
+ assert.equal(resolve(state,form,{pass:true,roles:[],targets:[]},8),null);
+ assert.equal(state.events.length,0);
+}
 assert.equal(resolve(original,{...form,kind:'public'},answer,11),null);
-const poisoned=resolve(game('poisoner'),form,answer,12);
-assert(poisoned.state.effects.some(e=>e.kind==='poison'&&e.target==='p1'));
-console.log('PASS automatic targets: kill, protection, poison, undo snapshot; information, public and discretionary actions held');
-
 const day={...game('slayer'),phase:'day'};
 const nomination={...form,id:'nominate',kind:'table'};
 assert.equal(resolve(day,nomination,answer,13),null);

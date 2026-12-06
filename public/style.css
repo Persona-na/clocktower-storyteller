@@ -127,3 +127,11 @@ body{background:radial-gradient(ellipse at 35% 20%,#233039 0,#121922 50%,#0d1119
 #playerQuest p{margin:9px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .player .tag.fear-target{background:#50233a;color:#ffe7ef;border:1px solid #d38aa6;font-weight:700}
+
+.night-timeline{list-style:none;padding:0 0 0 10px;margin:12px 0;max-height:52vh;overflow:auto}
+.night-timeline li{position:relative;border-left:2px solid var(--line);padding:4px 8px 12px 16px}
+.night-timeline li::before{content:'';position:absolute;left:-5px;top:13px;width:8px;height:8px;border-radius:50%;background:#758296}
+.night-timeline li[aria-current]{border-color:var(--gold);background:#302c26}
+.night-timeline li[aria-current]::before{background:var(--gold)}
+.night-timeline small{margin-right:8px;letter-spacing:0}.night-timeline strong{font-size:14px}
+.night-timeline p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:3px 0 0}

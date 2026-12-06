@@ -223,14 +223,55 @@ function tbDemonProtected(p){return (valid(p)&&hasAbility(p,'soldier'))||S.effec
 
 $('resultCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('resultCopy').playerText);toast('已复制回复内容')}catch(e){toast('浏览器未允许自动复制，请选中文字手动复制')}};
 
+function nightTaskHeading(t){
+ if(t.r==='evilinfo')return '邪恶初始信息';
+ if(scriptId()==='sword')return swordHeading(t);
+ if(isV5())return v5Heading(t);
+ if(isAsylum())return asylumTaskHeading(t);
+ if(isExpandedScript())return extraTaskHeading(t);
+ if(scriptId()==='sv')return svTaskHeading(t);
+ return name(t.p.id)+' · '+R[t.r][0];
+}
+function nightTimeline(tasks,events){
+ const rows=[],choices=new Map(),woke=new Set();
+ const special={evilinfo:'邪恶初始信息',minioninfo:'爪牙初始信息',demoninfo:'恶魔初始信息',v5_host_setup:'痢蛭选择宿主',v5_team:'邪恶互认',v5_barber:'理发师交换',v5_lunatic_pick:'模拟恶魔选择',v5_cannibal:'食人族模拟能力',v5_lunatic_start:'模拟恶魔初始信息',notice:'私下通知'};
+ for(const e of events){
+  const p=e.payload||{},key=p.actor+'/'+p.ability;
+  if(e.type==='night_woke'){woke.add((p.actor||p.player)+'/'+p.ability);continue;}
+  if(e.type==='ability_chosen'){choices.set(key,p);continue;}
+  if(e.type==='player_died'||e.type==='player_revived'){
+   rows.push({status:'场上变化',title:name(p.player),detail:e.type==='player_died'?'死亡':'复活'});continue;
+  }
+  if(e.type==='effect_created'&&p.target){
+   const effects={v5_sailor:'水手能力：醉酒至黄昏',v5_poison:'中毒',poison:'中毒',protect:'获得保护',curse:'受到诅咒',mad:'受到疯狂要求',snake_poison:'舞蛇人中毒'};
+   if(effects[p.kind])rows.push({status:'状态变化',title:name(p.target),detail:effects[p.kind]});
+   continue;
+  }
+  if(e.type==='information_delivered'){
+   const text=typeof p.content==='string'?p.content:'已送达信息';
+   rows.push({status:'已告知',title:name(p.recipient),detail:text});continue;
+  }
+  if(!['ability_resolved','ability_passed'].includes(e.type))continue;
+  const choice=choices.get(key)||{};
+  const ids=p.targets||choice.targets||(p.target?[p.target]:[]);
+  const ability=special[p.ability]||R[p.ability]?.[0]||((typeof ASYLUM_TASK_NAMES!=='undefined'&&ASYLUM_TASK_NAMES[p.ability])||svTaskTitle({r:p.ability}));
+  const detail=[woke.delete(key)?'已唤醒':'',ids.length?'选择 '+ids.map(name).join('、'):'',R[p.choice||choice.choice]?.[0],p.effective===false?'能力未生效':'',p.note].filter(Boolean).join(' · ');
+  rows.push({status:e.type==='ability_passed'?'已放弃':'已结算',title:[p.actor&&name(p.actor),ability].filter(Boolean).join(' · '),detail});
+  choices.delete(key);
+ }
+ for(const [i,t] of tasks.entries())rows.push({status:i?'未开始':'当前',title:nightTaskHeading(t),current:!i});
+ return rows;
+}
+function nightTimelineMarkup(rows){
+ return '<ol class="night-timeline">'+rows.map(row=>'<li'+(row.current?' aria-current="step"':'')+'><small>'+esc(row.status)+'</small><strong>'+esc(row.title)+'</strong>'+(row.detail?'<p>'+esc(row.detail)+'</p>':'')+'</li>').join('')+'</ol>';
+}
 function storytellerGuidance(){
  if(!S)return null;
  if(S.phase==='ended')return {title:'对局已结束',lines:['可导出对局，复盘信息、死亡与换角记录。']};
  const alive=S.players.filter(p=>p.alive).length;
  if(S.phase==='night'){
-  const tasks=taskList(),events=currentGameEvents().filter(e=>e.round===S.round&&e.phase==='night'),completed=events.filter(e=>['ability_resolved','ability_passed'].includes(e.type)).length,delivered=events.filter(e=>e.type==='information_delivered').length;
-  const t=tasks[0],label=t?(scriptId()==='sword'?swordHeading(t):t.r==='evilinfo'?'逐人分发邪恶初始信息':isV5()?v5Heading(t):isAsylum()?asylumTaskHeading(t):isExpandedScript()?extraTaskHeading(t):scriptId()==='sv'?svTaskHeading(t):name(t.p.id)+' · '+R[t.r][0]):'准备黎明';
-  return {title:'夜间进度',completed,remaining:tasks.length,lines:[`当前：${label}`,`已结算 ${completed} 项行动 · 已送达 ${delivered} 条信息`,tasks.length?`当前队列待处理 ${tasks.length} 步；死亡或换角可能增减步骤。`:'当前队列已完成；宣布死亡前核对死者与待通知信息。','复制消息后仍需确认执行；每步结束后让玩家闭眼。',...(S.houseRules?.goodDemonNoAttack!==false?['自定义规则：善良恶魔不进行夜间攻击，其他能力照常生效。']:[])]};
+  const tasks=taskList(),events=currentGameEvents().filter(e=>e.round===S.round&&e.phase==='night'),completed=events.filter(e=>['ability_resolved','ability_passed'].includes(e.type)).length;
+  return {title:'第 '+S.round+' 夜 · 夜间进度',completed,remaining:tasks.length,timeline:nightTimeline(tasks,events),lines:tasks.length?[]:['夜间队列已完成，可以准备黎明播报。']};
  }
  const lines=[`存活 ${alive} 人 · 赞成票门槛至少 ${Math.ceil(alive/2)} 票（以本次投票显示为准）`,S.currentVote?'正在投票：按座位唱票，检查死者死亡票是否已消耗。':'讨论、私访与公开技能按玩家提出的时机处理，无固定先后顺序。'];
  const able=r=>S.players.filter(p=>hasAbility(p,r)&&abilityAlive(p));
@@ -259,7 +300,7 @@ function dawnAnnouncement(){
  const deaths=S.players.filter(p=>p.diedNight===S.round&&!executed.has(p.id)).sort((a,b)=>a.seat-b.seat);
  return `天亮了，所有人请睁眼。\n${deaths.length?'昨晚死亡的玩家是：'+deaths.map(p=>p.seat+'号').join('、')+'。':executed.size?'除已宣布的处决外，昨晚没有其他玩家死亡。':'昨晚没有玩家死亡。'}\n现在是第${S.round}天，大家可以开始讨论。`;
 }
-function renderStorytellerGuide(){const g=storytellerGuidance();$('storytellerGuide').innerHTML=g?`<small>仅供说书人查看</small><h2>${g.title}</h2>${S.phase==='day'?`<article class="message-card dawn-announcement"><h3>黎明公开播报</h3><pre>${esc(dawnAnnouncement())}</pre><button id="copyDawn">复制播报</button><p>仅供说书人：按座位列出死者，不暗示死亡先后；不公开角色、死因、醉毒或夜间行动。夜间已公开宣布过的处决，不作为新消息重复宣布。</p></article>`:''}${g.remaining!==undefined?`<div class="night-progress"><strong>已结算 ${g.completed} 项</strong><span>待处理 ${g.remaining} 步</span></div>`:''}<ul>${g.lines.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';if(S.phase==='day')$('copyDawn').onclick=async()=>{const text=dawnAnnouncement();try{await navigator.clipboard.writeText(text);toast('已复制公开播报')}catch(e){showResult('黎明 · 公开播报',text,text)}}}
+function renderStorytellerGuide(){const g=storytellerGuidance();$('storytellerGuide').innerHTML=g?`<small>仅供说书人查看</small><h2>${g.title}</h2>${S.phase==='day'?`<article class="message-card dawn-announcement"><h3>黎明公开播报</h3><pre>${esc(dawnAnnouncement())}</pre><button id="copyDawn">复制播报</button><p>仅供说书人：按座位列出死者，不暗示死亡先后；不公开角色、死因、醉毒或夜间行动。夜间已公开宣布过的处决，不作为新消息重复宣布。</p></article>`:''}${g.remaining!==undefined?`<div class="night-progress"><strong>已结算 ${g.completed} 项</strong><span>待处理 ${g.remaining} 步</span></div>`:''}${g.timeline?nightTimelineMarkup(g.timeline):''}<ul>${g.lines.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';if(S.phase==='day')$('copyDawn').onclick=async()=>{const text=dawnAnnouncement();try{await navigator.clipboard.writeText(text);toast('已复制公开播报')}catch(e){showResult('黎明 · 公开播报',text,text)}}}
 
 function undoSnapshot(state){const {events,seq,revision,undo,...snapshot}=state;return structuredClone(snapshot)}
 function undoLastAction(){if(!S?.undo)throw Error('没有可撤销的行动');const step=S.undo,keep={events:S.events,seq:S.seq,revision:S.revision};S={...structuredClone(step.state),...keep,undo:null};selected=null;targets=[];pendingResult=null;event('action_undone',{from:step.from,to:step.to});}

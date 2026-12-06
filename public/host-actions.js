@@ -69,7 +69,7 @@ if(document.documentElement.classList.contains('cloud-host')){
       if(!targetRoles.includes(apparent)&&apparent!=='philosopher')continue;
       const [min,max]=scriptId()==='sword'?swordTargetRange(r,p):[needTargets(r),needTargets(r)];
       const roles=['philosopher','pithag','cerenovus'].includes(r)?pool().filter(q=>r==='pithag'||['t','o'].includes(R[q.id][1])):[];
-      const targets=['butler','monk','dreamer','seamstress','priest','chambermaid','exorcist'].includes(apparent)?all.filter(n=>n!==p.seat):all;
+      const targets=apparent==='sailor'?S.players.filter(q=>q.alive||q.diedNight===S.round).map(q=>q.seat):['butler','monk','dreamer','seamstress','priest','chambermaid','exorcist'].includes(apparent)?all.filter(n=>n!==p.seat):all;
       add('night',R[apparent][0]+' · 今夜选择',min,max,{kind:'night',targets,roles,optional:!!($('pass')||$('v5Pass')||$('swPass')||$('asPass')||$('asylumPass'))});
     }
     return out;
@@ -91,6 +91,7 @@ if(document.documentElement.classList.contains('cloud-host')){
           const pass=$('pass')||$('v5Pass')||$('swPass')||$('asPass')||$('asylumPass');if(!pass)throw Error('此步不能放弃');
           received=receipt;try{pass.onclick();}finally{received=null;}return;
         }
+        const resolveButton=$('resolve')||$('swResolve');if(resolveButton)resolveButton.disabled=false;
         const input=$('seatInput')||$('swSeats');
         if(input){input.value=r.answer.targets.join(',');input.dispatchEvent(new Event('input'));}
         if(roles.length)select($('infoChoice')?'infoChoice':$('v5Choice')?'v5Choice':'asChoice',roles[0]);
@@ -132,8 +133,26 @@ if(document.documentElement.classList.contains('cloud-host')){
     }catch(e){toast(e.message);}
   }
   window.currentActionReceipt=()=>received;
+  function updateNightTurn(active){
+    const marker=document.querySelector('.night-timeline [aria-current="step"] small');
+    if(!marker||S.phase!=='night')return;
+    const form=currentForms.find(f=>f.kind==='night');
+    const received=form&&active.some(r=>r.scope===form.scope);
+    marker.textContent=received?'待说书人裁定':form?'等待 '+form.seat+' 号选择':'说书人处理';
+  }
   function draw(rows){
     const active=rows.filter(r=>currentForms.some(f=>f.scope===r.scope));
+    updateNightTurn(active);
+    const form=currentForms.find(f=>f.kind==='night');
+    const request=form&&active.find(r=>r.scope===form.scope);
+    if(form){
+      const input=$('seatInput')||$('swSeats');
+      if(input){input.readOnly=true;input.placeholder='等待玩家选择座号';}
+      const pass=$('pass')||$('v5Pass')||$('swPass')||$('asPass')||$('asylumPass');
+      if(pass)pass.hidden=true;
+      const button=$('resolve')||$('swResolve');
+      if(button && (!request||request.answer.pass))button.disabled=true;
+    }
     const key=JSON.stringify(active.map(r=>r.id));if(signature===key)return;signature=key;
     queue.hidden=!active.length;queue.replaceChildren();
     if(!active.length)return;
@@ -141,7 +160,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     for(const r of active){
       if(r.form.kind==='night'&&!r.answer.pass)apply(r);
       const line=document.createElement('p');line.textContent=r.seat+'号 · '+r.summary+' ';
-      const ok=document.createElement('button');ok.textContent=r.form.kind==='public'?'确认已公开并结算':r.form.kind==='night'?'采用玩家选择':r.form.id==='nominate'?'处理提名触发的裁定':'确认处理';
+      const ok=document.createElement('button');ok.textContent=r.form.kind==='public'?'确认已公开并结算':r.form.kind==='night'?(r.answer.pass?'确认本夜放弃':'查看待确认行动'):r.form.id==='nominate'?'处理提名触发的裁定':'确认处理';
       ok.onclick=()=>apply(r);
       const no=document.createElement('button');no.textContent='退回重选';no.onclick=async()=>{try{await roomRequest('/api/action-queue',{game:S.startedSeq,id:r.id});await sync();}catch(e){toast(e.message);}};
       line.append(ok,no);queue.append(line);
@@ -169,6 +188,14 @@ if(document.documentElement.classList.contains('cloud-host')){
     finally{sending='';}
   }
   window.syncPlayerActions=()=>{
+    if(S?.phase==='night'&&forms().some(f=>f.kind==='night')){
+      signature='';
+      const input=$('seatInput')||$('swSeats');
+      if(input){input.readOnly=true;input.placeholder='等待玩家选择座号';}
+      const button=$('resolve')||$('swResolve');if(button)button.disabled=true;
+      const pass=$('pass')||$('v5Pass')||$('swPass')||$('asPass')||$('asylumPass');
+      if(pass)pass.hidden=true;
+    }
     if(S?.phase==='day'){
       const nominateButton=$('nominate');
       if(nominateButton){
@@ -190,5 +217,5 @@ if(document.documentElement.classList.contains('cloud-host')){
     }
     sync();
   };
-  sync();setInterval(sync,2000);
+  window.syncPlayerActions();setInterval(sync,2000);
 }
