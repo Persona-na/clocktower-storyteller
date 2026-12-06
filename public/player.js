@@ -60,15 +60,23 @@
     ownName=mine.nickname||'';
     if(!draft&&!saving)nickname.value=ownName;
     el('publicTable').hidden=false;
+    el('seatLegend').hidden=!data.members.some(m=>typeof m.ghostVote==='boolean');
     if(lastSeats===key)return;
     lastSeats=key;
-    el('publicSeats').replaceChildren(...data.members.map(({seat,nickname},i)=>{
+    el('publicSeats').replaceChildren(...data.members.map(({seat,nickname,ghostVote},i)=>{
       const node=document.createElement('li'),number=document.createElement('b'),label=document.createElement('span');
       const angle=i*2*Math.PI/data.members.length;
       node.style.left=(50+40*Math.sin(angle))+'%';node.style.top=(50-40*Math.cos(angle))+'%';
       number.textContent=seat;label.textContent=nickname||'';
       if(seat===data.seat){node.className='my-place';number.textContent+='·我';}
       node.setAttribute('aria-label',seat+'号 '+(nickname||'')+(seat===data.seat?'（我）':''));
+      if(typeof ghostVote==='boolean'){
+        node.classList.add('fallen');
+        const token=document.createElement('i');
+        token.className='ghost-token'+(ghostVote?'':' spent');token.setAttribute('aria-hidden','true');
+        node.append(token);node.title=ghostVote?'已死亡，死亡票可用':'已死亡，死亡票已用';
+        node.setAttribute('aria-label',node.getAttribute('aria-label')+'，'+node.title);
+      }
       node.append(number,label);return node;
     }));
   }

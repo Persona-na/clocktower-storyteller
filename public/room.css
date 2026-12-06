@@ -65,3 +65,10 @@
 #feedbackDialog textarea{min-height:7em;margin-bottom:0}
 #feedbackDialog footer{display:flex;justify-content:flex-end;gap:8px}
 #feedbackError:empty{display:none}
+
+#publicSeats .fallen b{border-style:dashed;border-width:2px;background:#33343b;color:#d7d5d4}
+#publicSeats .my-place.fallen b{color:#f1c873}
+.ghost-token{position:absolute;top:0;left:calc(50% + 6px);border:2px solid #22262b;border-radius:50%;width:14px;height:14px;background:#f0ce85}
+.ghost-token.spent{background:#444952;box-shadow:inset 0 0 0 1px #d8d4c9}
+.ghost-token.spent::after{content:"";position:absolute;inset:45% 8% auto;border-top:1px solid #eee;transform:rotate(-45deg)}
+#seatLegend:not([hidden]){display:block;text-align:center;margin-bottom:1em}

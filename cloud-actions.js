@@ -1,5 +1,5 @@
 // The storyteller publishes only player-safe choices from the active rules engine.
-const {damselGuessForm}=require('./cloud-delivery');
+const {damselGuessForm,playerBallot}=require('./cloud-delivery');
 function playerActions(db,autoResolve){
   db.exec(`CREATE TABLE IF NOT EXISTS action_menu_cloud(game INTEGER PRIMARY KEY,revision INTEGER,menu TEXT);
     CREATE TABLE IF NOT EXISTS player_prompt_cloud(id INTEGER PRIMARY KEY,game INTEGER,seat INTEGER,round INTEGER,phase TEXT,label TEXT,options TEXT,answered INTEGER DEFAULT 0);
@@ -9,7 +9,8 @@ function playerActions(db,autoResolve){
   const mail=(game,seat,text)=>db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,'行动记录',text);
   function menus(s){
     const row=db.prepare('SELECT menu FROM action_menu_cloud WHERE game=? AND revision=?').get(s.startedSeq,s.revision);
-    const forms=row?JSON.parse(row.menu).filter(f=>f.id!=='damsel'):[];
+    const forms=row?JSON.parse(row.menu).filter(f=>f.id!=='damsel'&&f.id!=='vote'):[];
+    const ballot=playerBallot(s);if(ballot)forms.push(ballot);
     for(const player of s.players||[]){const guess=damselGuessForm(s,player);if(guess)forms.push(guess);}
     return forms;
   }
@@ -72,6 +73,7 @@ function playerActions(db,autoResolve){
     const inserted=db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
       .run(s.startedSeq,seat,form.scope,JSON.stringify(form),JSON.stringify(answer),summary);
     if(!form.directed&&s.phase!=='night'&&autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
+    if(form.id==='vote')fail('投票未记录，请刷新后重试');
     mail(s.startedSeq,seat,summary+(form.kind==='public'?' · 等待说书人确认公开':' · 选择已记录'));
     return {automatic:false};
   }
@@ -92,6 +94,8 @@ function playerActions(db,autoResolve){
   }
   // Called inside the game-save transaction, before any effects or mail are committed.
   function consume(state,events,id){
+    if(events.some(e=>e.type==='vote_recorded')&&(!id||!pending(state).some(r=>r.id===id&&r.form.id==='vote')))
+      fail('请等待对应玩家在客户端投票');
     const guarded=events.map(publicEvent).filter(Boolean);
     const nightEvents=events.filter(e=>['ability_chosen','ability_resolved','ability_passed'].includes(e.type));
     if(!id&&!guarded.length&&!nightEvents.length)return;

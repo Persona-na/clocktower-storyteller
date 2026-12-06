@@ -602,3 +602,18 @@ function damselGuessForm(state,player){
  return {id:'damsel',label:'公开猜测落难少女',seat:player.seat,scope:[state.startedSeq,player.seat,'damsel'].join('/'),
    kind:'public',min:1,max:1,targets:state.players.map(p=>p.seat),roles:[]};
 }
+
+function orderedVoters(playersAtTable,v){if(!v)return [];const start=playersAtTable.findIndex(p=>p.id===v.target)+1;const players=playersAtTable.map((_,i)=>playersAtTable[(start+i)%playersAtTable.length]).filter(p=>p.alive||p.vote||v.votes.some(x=>x.player===p.id));return v.potionFirst?[...players.filter(p=>p.id===v.potionFirst),...players.filter(p=>p.id!==v.potionFirst)]:players}
+
+function playerBallot(state){
+ const vote=state.currentVote;
+ if(state.phase!=='day'||!vote||vote.debating)return null;
+ const voter=orderedVoters(state.players,vote).find(p=>!vote.votes.some(x=>x.player===p.id));
+ if(!voter)return null;
+ const target=state.players.find(p=>p.id===vote.target);
+ const first=vote.potionFirst&&vote.votes.find(x=>x.player===vote.potionFirst);
+ const roles=[{id:'yes',label:'赞成'},{id:'no',label:'不赞成'}];
+ return {id:'vote',kind:'table',seat:voter.seat,scope:[state.startedSeq,state.round,vote.id,voter.seat,'vote'].join('/'),
+   label:'对'+target.seat+'号投票',min:0,max:0,targets:[],
+   roles:first&&voter.alive?roles.filter(r=>(r.id==='yes')===first.yes):roles};
+}

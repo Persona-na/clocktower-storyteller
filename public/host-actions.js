@@ -41,8 +41,6 @@ if(document.documentElement.classList.contains('cloud-host')){
         const available=S.players.filter(q=>!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
         if(available.length)add('nominate','提名一名玩家',1,1,{kind:'table',targets:available});
       }
-      if(S.phase==='day'&&v&&!v.debating&&pendingVoters()[0]?.id===p.id)
-        add('vote','对'+name(v.target)+'投票',0,0,{kind:'table',roles:[{id:'yes',label:'赞成'},{id:'no',label:'不赞成'}]});
       const guess=damselGuessForm(S,p);
       if(guess)out.push(guess);
       if(S.pending?.some(q=>q.kind==='notice'&&q.player===p.id))continue;
@@ -205,7 +203,6 @@ if(document.documentElement.classList.contains('cloud-host')){
           const resolve=isExpandedScript()?extraArtist:giveArtist;
           act(()=>resolve(p,r.answer.question,judgment.truth.value,judgment.answer.value));
         }else if(id==='nominate')act(()=>playerNominate(p.id,q.id));
-        else if(id==='vote')act(()=>{if(pendingVoters()[0]?.id!==p.id)throw Error('投票顺序已变化');recordVote(roles[0]==='yes');});
         else if(id==='slayer')act(()=>(isExpandedScript()?extraShoot:resolveTbShot)(p,q,!!judgment.recluse?.checked));
         else if(id==='juggler')act(()=>saveJuggle(p,ps.map((q,i)=>({player:q.id,role:roles[i]}))));
         else if(id==='bard')act(()=>asylumBard(p,ps.map(q=>q.id)));

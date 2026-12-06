@@ -1,4 +1,4 @@
-const {openingCard,publicBoard,publicBoardGuide,publicEvents}=require('./cloud-delivery');
+const {publicSeats,openingCard,publicBoard,publicBoardGuide,publicEvents}=require('./cloud-delivery');
 const {validateNickname}=require('./lobby');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -185,7 +185,7 @@ function cloudGateway(db, secret, lobby, actions) {
         }else nominationStatus=state.nominationRound===state.round||state.nominations?.length?'提名已开放':'自由讨论，提名尚未开放';
       }
       const names=new Map(db.prepare('SELECT seat,nickname FROM seats_cloud WHERE game=?').all(game).map(row=>[row.seat,row.nickname]));
-      const members=state.players.map(({seat})=>({seat,nickname:names.get(seat)||''})).sort((a,b)=>a.seat-b.seat);
+      const members=publicSeats(state,names);
       return json({members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!(f.directed||f.id==='damsel')||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');

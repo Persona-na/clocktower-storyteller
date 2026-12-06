@@ -17,7 +17,7 @@ function createEngine(){
     if(form.kind==='table'&&S.phase==='day'){
       if(form.id==='vote'){
         if(pendingVoters()[0]?.id!==actor.id)return null;
-        recordVote(answer.roles[0]==='yes');
+        recordVote(answer.roles[0]==='yes',true);
       }else if(form.id==='nominate')playerNominate(actor.id,ids[0]);
       else return null;
     }else if(form.kind==='private'&&form.id==='arcanist')swordArcGuess(actor,answer.roles[0]);
