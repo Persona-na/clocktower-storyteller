@@ -1,7 +1,7 @@
 if(document.documentElement.classList.contains('cloud-host')) {
   const panel=document.createElement('section');
   panel.id='lobby';panel.hidden=true;
-  panel.innerHTML='<header><h1>候场圆桌</h1><button id="shareTable">复制邀请链接</button><button id="showTableQR">显示二维码</button></header><dialog id="tableQR" aria-labelledby="qrTitle"><h2 id="qrTitle">扫码入座</h2><div id="qrImage"></div><form method="dialog"><button>关闭</button></form></dialog><input id="tableLink" aria-label="房间邀请链接" readonly><div class="waiting-table"><div id="tableCount"></div><div id="waitingSeats"></div></div><p id="tableHint" role="status"></p><div class="lobby-actions"><button id="removeMember" disabled>移出选中座位</button><button id="enterSetup" disabled>选择剧本并开局</button></div>';
+  panel.innerHTML='<header><h1>候场圆桌</h1><button id="shareTable">复制邀请链接</button><button id="showTableQR">显示二维码</button></header><dialog id="tableQR" aria-labelledby="qrTitle"><h2 id="qrTitle">扫码入座</h2><div id="qrImage"></div><form method="dialog"><button>关闭</button></form></dialog><input id="tableLink" aria-label="房间邀请链接" readonly><div class="waiting-table"><div id="tableCount"></div><div id="waitingSeats"></div></div><p id="tableHint" role="status"></p><div class="lobby-actions"><button id="dismissLobby">解散房间</button><button id="removeMember" disabled>移出选中座位</button><button id="enterSetup" disabled>选择剧本并开局</button></div>';
   document.body.prepend(panel);
   let room,selectedSeat,drag,refreshing=false,generation=0;
   const ready=r=>r.scripts.length && r.members.every(m=>m.ready);
@@ -77,10 +77,21 @@ if(document.documentElement.classList.contains('cloud-host')) {
     $('count').value=room.members.length;$('count').disabled=true;
     setupRows();$('setup').showModal();
   };
-  $('new').textContent='下一桌候场';
+  const dismissGame=document.createElement('button');
+  dismissGame.textContent='解散房间';$('new').after(dismissGame);
+  async function dissolve(waiting){
+    if(busy || (!waiting && !S))return;
+    const ticket=waiting?{invite:room.invite,version:room.version}:{game:S.startedSeq,revision:S.revision};
+    const warning=!waiting && S.phase!=='ended'?'本局将以未判胜负结束并保存回放。':'';
+    if(!confirm(warning+'解散当前房间？所有玩家将离开，原邀请链接失效。'))return;
+    try{await roomRequest('/api/lobby',{action:'dissolve',...ticket});location.reload();}
+    catch(e){toast(e.message);}
+  }
+  $('dismissLobby').onclick=()=>dissolve(true);dismissGame.onclick=()=>dissolve(false);
+  $('new').textContent='下一局候场';
   $('new').onclick=async()=>{try{
     const data=await roomRequest('/api/lobby',{action:'open'});
-    if(data.waiting)display(data);else toast('本局结束后可以开启下一桌');
+    if(data.waiting)display(data);else toast('本局结束后可以开始下一局');
   }catch(e){toast(e.message);}};
   refresh();setInterval(refresh,3000);document.addEventListener('visibilitychange',refresh);
 }
