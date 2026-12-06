@@ -91,6 +91,7 @@ function cloudGateway(db, secret, lobby, actions) {
       if(!state || lobby.read())return json([]);
       if(route==='/api/action-menu' && post){actions.publish(state,body);return json({ok:true});}
       if(route==='/api/action-queue' && post){if(body.game!==state.startedSeq)reject(409,'对局已切换');actions.reject(state,body.id);return json({ok:true});}
+      if(new URL(req.url,'http://localhost').searchParams.has('snapshot'))return json({revision:state.revision,rows:actions.pending(state)});
       return json(actions.pending(state));
     }
     if(route==='/api/inbox' && req.method==='GET'){
