@@ -68,3 +68,15 @@ manual.consume(state,[
   {type:'player_action_confirmed',payload:{request:declaration.id,seat:1,scope:directed.scope}}
 ],declaration.id);
 assert.equal(manual.pending(state).length,0);
+
+const dusk={...state,script:'hengxing',phase:'night',players:[
+  {seat:1,id:'a',role:'goblin'},{seat:2,id:'b',role:'poisoner'},{seat:3,id:'c',role:'imp'}
+]};
+const guesses=actions.menus(dusk).filter(f=>f.id==='damsel');
+assert.deepEqual(guesses.map(f=>f.seat),[1,2]);
+const guess={...submit,scope:guesses[0].scope};
+actions.submit(dusk,1,guess);
+assert.throws(()=>actions.submit(dusk,3,guess));
+assert.throws(()=>actions.submit(dusk,2,{...guess,scope:guesses[1].scope}));
+assert.equal(actions.menus({...dusk,phase:'day'}).find(f=>f.id==='damsel').scope,guesses[0].scope);
+assert(!actions.menus({...dusk,v5DamselSpent:true}).some(f=>f.id==='damsel'));

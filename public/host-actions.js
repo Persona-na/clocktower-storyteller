@@ -23,12 +23,16 @@ if(document.documentElement.classList.contains('cloud-host')){
     const night=S.phase==='night'?taskList()[0]:null;
     const v=S.currentVote,discussion=S.phase==='day'&&!v&&!S.executed&&!S.v5Outcome;
     const events=currentGameEvents();
+    // A public guess can resolve while another player is making their night choice.
+    const last=events.at(-1);
+    const nightRevision=last?.type==='player_action_confirmed'&&last.payload.afterGuessRevision===S.revision
+      ?last.payload.nightRevision:S.revision;
     for(const p of S.players){
       const identity=role(p);
       const known=r=>identity===r || (p.role==='philosopher'&&p.gained===r) || (p.role==='alchemist'&&p.v5Alchemy===r) || (p.role==='arcanist'&&p.gained===r);
       function add(id,label,min,max,options={}){
         const kind=options.kind||'public';
-        const context=kind==='night'?S.revision:id==='goblin'||id==='potion_repeat'||id==='vote'||id==='nominate'?(v?.target||'')+'-'+S.nominations.length:'';
+        const context=kind==='night'?nightRevision:id==='goblin'||id==='potion_repeat'||id==='vote'||id==='nominate'?(v?.target||'')+'-'+S.nominations.length:'';
         const scope=[S.startedSeq,S.round,S.phase,p.seat,id,context].join('/');
         if(events.some(e=>e.type==='player_action_confirmed'&&e.payload.scope===scope))return;
         out.push({id,label,seat:p.seat,scope,kind,min,max,targets:all,roles:[],...(kind==='night'?{binding:{ability:night.r,actor:night.p.id}}:{}),...options});
@@ -37,8 +41,8 @@ if(document.documentElement.classList.contains('cloud-host')){
         const available=S.players.filter(q=>!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
         if(available.length)add('nominate','提名一名玩家',1,1,{kind:'table',targets:available});
       }
-      if(S.phase==='day'&&v&&!v.debating&&pendingVoters()[0]?.id===p.id)
-        add('vote','对'+name(v.target)+'投票',0,0,{kind:'table',roles:[{id:'yes',label:'赞成'},{id:'no',label:'不赞成'}]});
+      const guess=damselGuessForm(S,p);
+      if(guess)out.push(guess);
       if(S.pending?.some(q=>q.kind==='notice'&&q.player===p.id))continue;
       const offer=r=>catalog?scriptRoles().includes(r):known(r)||hasAbility(p,r);
       if(discussion && p.alive){
@@ -56,7 +60,6 @@ if(document.documentElement.classList.contains('cloud-host')){
       }
       if(isV5()&&S.phase==='day'&&p.alive&&!S.v5Outcome){
         if(offer('goblin')&&v?.target===p.id&&(catalog||p.v5Goblin!==S.round))add('goblin','被提名时宣称哥布林',0,0);
-        if(catalog||(R[identity]?.[1]==='m'&&!S.v5DamselSpent))add('damsel','公开猜测落难少女',1,1);
       }
       if((catalog&&offer('klutz')&&!p.alive)||(known('klutz')&&S.pending?.some(q=>q.kind==='klutz'&&q.player===p.id&&(S.phase==='day'||q.knownDead))))add('klutz','呆瓜公开选择',1,1,{targets:live});
       if(scriptId()==='sword'&&offer('apothecary')&&p.alive&&(catalog||(p.potionId&&!p.apothecaryResolved))){
@@ -102,7 +105,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     }
     return out;
   }
-  const dayRole=f=>!['night','table'].includes(f.kind);
+  const dayRole=f=>f.id!=='damsel'&&!['night','table'].includes(f.kind);
   function forms(){
     if(S?.phase!=='day')return buildForms();
     const events=currentGameEvents();
@@ -148,6 +151,10 @@ if(document.documentElement.classList.contains('cloud-host')){
     if(!f || published!==S.startedSeq+'/'+S.revision)return toast('行动时机已变化，请刷新');
     const p=S.players.find(p=>p.seat===r.seat),ps=r.answer.targets.map(n=>S.players.find(p=>p.seat===n)),q=ps[0],roles=r.answer.roles;
     const receipt={request:r.id,seat:p.seat,scope:f.scope};
+    if(f.id==='damsel'&&S.phase==='night'){
+      const step=currentForms.find(item=>item.kind==='night');
+      if(step){receipt.nightRevision=Number(step.scope.split('/').at(-1));receipt.afterGuessRevision=S.revision+1;}
+    }
     try{
       if(f.kind==='night'){
         if(r.answer.pass){
@@ -196,7 +203,6 @@ if(document.documentElement.classList.contains('cloud-host')){
           const resolve=isExpandedScript()?extraArtist:giveArtist;
           act(()=>resolve(p,r.answer.question,judgment.truth.value,judgment.answer.value));
         }else if(id==='nominate')act(()=>playerNominate(p.id,q.id));
-        else if(id==='vote')act(()=>{if(pendingVoters()[0]?.id!==p.id)throw Error('投票顺序已变化');recordVote(roles[0]==='yes');});
         else if(id==='slayer')act(()=>(isExpandedScript()?extraShoot:resolveTbShot)(p,q,!!judgment.recluse?.checked));
         else if(id==='juggler')act(()=>saveJuggle(p,ps.map((q,i)=>({player:q.id,role:roles[i]}))));
         else if(id==='bard')act(()=>asylumBard(p,ps.map(q=>q.id)));

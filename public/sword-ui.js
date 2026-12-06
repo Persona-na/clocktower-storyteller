@@ -76,7 +76,7 @@ function swordDayPanel(){
  }
  const v=S.currentVote,leader=questFinalLeader(S.nominations),publicLead=dayLeader();
  $('panel').innerHTML='<h2>日间提名与行动</h2><p>'+(publicLead?'当前待处决：'+name(publicLead.target):'当前无人待处决')+'</p>'+
- (v?'<p>正在对'+name(v.target)+'投票，请在圆桌记录。</p>':'<label>提名者<select id="nom">'+opts(p=>p.alive)+'</select></label><label>被提名者<select id="target">'+opts()+'</select></label><button id="nominate">开始提名</button><button id="endday">结束白天</button>')+
+ (v?'<p>正在对'+name(v.target)+'投票，按座次依次投票。</p>':'<label>提名者<select id="nom">'+opts(p=>p.alive)+'</select></label><label>被提名者<select id="target">'+opts()+'</select></label><button id="nominate">开始提名</button><button id="endday">结束白天</button>')+
  '<div id="swActions"></div>';
  if(!v){
   $('nominate').onclick=()=>act(()=>nominate($('nom').value,$('target').value));

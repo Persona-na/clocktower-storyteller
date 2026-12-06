@@ -25,3 +25,16 @@ const ballot={...nomination,id:'vote',seat:3};
 assert.equal(resolve(debate,ballot,{targets:[],roles:['yes'],pass:false},16),null);
 day.players[0].alive=false;
 assert.equal(resolve(day,nomination,answer,17),null);
+
+const {publicSeats,playerBallot}=require('./cloud-delivery');
+const voting={...debate,currentVote:{...debate.currentVote,debating:false}};
+voting.players[2].alive=false;voting.players[3].alive=false;voting.players[3].vote=false;
+const first=playerBallot(voting);
+assert.equal(first.seat,3);
+const afterVote=resolve(voting,first,{targets:[],roles:['yes'],pass:false},18).state;
+assert.equal(afterVote.players[2].vote,false);
+assert.equal(playerBallot(afterVote).seat,5);
+assert.equal(publicSeats(afterVote,new Map())[2].ghostVote,false);
+voting.players[2].diedNight=voting.round;
+assert.equal(publicSeats({...voting,phase:'night'},new Map())[2].ghostVote,undefined);
+assert.equal(publicSeats(voting,new Map())[2].ghostVote,true);

@@ -6,8 +6,8 @@ const catalog = vm.createContext({});
 for (const file of ['catalog.js','sword-rules.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'public',file),'utf8'),catalog);
 }
-const {scripts,roles,portrait} = vm.runInContext(
-  '({scripts:SCRIPTS,roles:R,portrait:portraitForRole})',catalog
+const {scripts,roles,portrait,damselGuessForm,playerBallot} = vm.runInContext(
+  '({scripts:SCRIPTS,roles:R,portrait:portraitForRole,damselGuessForm,playerBallot})',catalog
 );
 const boardTexts=require('./player-board-text.json');
 const asylumBoard=new Map(require('./fixtures/asylum-v1.1.1.json').map(row=>[row.name,row]));
@@ -74,10 +74,11 @@ function publicEvents(state) {
     else if(type==='news_published'||(type==='news_prepared'&&p.public))text=seat(p.actor)+'公开宣读新闻：'+p.text;
     else if(type==='player_revived'&&phase==='day')text=seat(p.player)+'复活了。';
     else if(type==='ability_chosen'&&p.ability==='elementalist')text=seat(p.actor)+'宣称元素使，选择处决'+seat(p.target)+'。';
+    else if(type==='ability_resolved'&&p.ability==='damsel'&&p.target!=null)
+      text=seat(p.actor)+'公开猜测'+seat(p.target)+'是落难少女。';
     else if(type==='ability_resolved'&&phase!=='night'){
       if(p.ability==='goblin')text=seat(p.actor)+'公开宣称自己是哥布林。';
       if(p.ability==='psychopath')text=seat(p.actor)+'宣称精神病患者，选择了'+seat(p.target)+'。';
-      if(p.ability==='damsel')text=seat(p.actor)+'公开猜测'+seat(p.target)+'是落难少女。';
     }
     if(text)result.push({round,text});
   }
@@ -113,4 +114,15 @@ function initDelivery(db) {
 function eligibleScripts(n) {
   return Object.keys(scripts).filter(id=>!scripts[id].expanded && n>=scripts[id].min && n<=scripts[id].max);
 }
-module.exports={eligibleScripts,openingCard,publicBoard,publicBoardGuide,publicEvents,initDelivery};
+function publicSeats(state,names){
+  const undone=(state.events||[]).filter(e=>e.type==='action_undone').map(e=>e.payload);
+  const executed=new Set((state.events||[]).filter(e=>e.seq>=state.startedSeq&&e.round===state.round&&e.phase==='night'&&
+    e.type==='player_executed'&&!undone.some(range=>e.seq>=range.from&&e.seq<=range.to)).map(e=>e.payload.player));
+  return state.players.map(p=>{
+    const hiddenDeath=state.phase==='night'&&p.diedNight===state.round&&!executed.has(p.id);
+    const member={seat:p.seat,nickname:names.get(p.seat)||''};
+    if(p.alive===false&&!hiddenDeath)member.ghostVote=!!p.vote;
+    return member;
+  }).sort((a,b)=>a.seat-b.seat);
+}
+module.exports={publicSeats,playerBallot,damselGuessForm,eligibleScripts,openingCard,publicBoard,publicBoardGuide,publicEvents,initDelivery};
