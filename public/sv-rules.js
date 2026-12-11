@@ -14,7 +14,7 @@ function impairments(p,seen=new Set()){
  else if(e.kind==='sweetheart_drunk'&&src&&hasAbility(src,'sweetheart')&&baseActive(src,seen,true))out.push({kind:'drunk',reason:'心上人死亡'});
  }
  if(isV5())return out.concat(v5ExtraImpairments(p,seen));
- if(scriptId()!=='sv')return out;
+ if(!['sv','oasis'].includes(scriptId()))return out;
  for(const q of S.players){if(q.id===p.id)continue;
  if(q.role==='nodashii'&&nearestTowns(q).some(x=>x.id===p.id)&&baseActive(q,seen))out.push({kind:'poison',reason:'诺达鲺最近镇民'});
  if(q.role==='philosopher'&&q.gained===p.role&&baseActive(q,seen))out.push({kind:'drunk',reason:'哲学家取得同角色能力'});
