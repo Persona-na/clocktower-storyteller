@@ -106,7 +106,7 @@ for(const [sid,real,shown] of [['tb','drunk','empath'],['strings','marionette','
  assert.deepEqual(hidden,normal);
 }
 for(const sid of CARD_SCRIPTS)for(const r of SCRIPTS[sid].roles.filter(r=>!['drunk','lunatic','marionette'].includes(r))){
- const card=initialCard(sid,{role:r,shown:r,seat:1});assert.ok(card.rule);assert.ok(card.portrait.endsWith(sid==='oasis'?'.webp':'.png'));
+ const card=initialCard(sid,{role:r,shown:r,seat:1});assert.ok(card.rule);assert.ok(card.portrait.endsWith('.png')||(sid==='oasis'&&card.portrait.endsWith('.webp')));
 }
 game('apothecary hero lady fortune hydra');S.phase='day';S.players[0].potionId='repeat';S.players[1].alive=false;S.players[1].vote=true;
 nominate('p1','p4');useSwordPotion(S.players[0]);assert.equal(pendingVoters()[0].id,'p1');recordVote(true);

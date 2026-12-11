@@ -24,7 +24,7 @@ function roleCard(script, role) {
   const text=boardText(script,role);
   if (!text) return null;
   const image=portrait(role,script);
-  return {...text,portrait:image.replace(/^portraits\/(.*)\.png$/,'seat-art/$1.webp')};
+  return {...text,portrait:image.replace(/^portraits\/(.*)\.(?:png|webp)$/,'seat-art/$1.webp')};
 }
 function openingCard(state, seat) {
   const start = state.events?.find(e=>e.seq===state.startedSeq && e.type==='game_started');

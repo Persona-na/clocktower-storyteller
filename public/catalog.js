@@ -113,7 +113,7 @@ function isDemon(p){return R[p.role]?.[1]==="d"}
 function abilityUsed(p,r){return (p.gained===r||p.v5ExtraAbility===r||(p.role==='cannibal'&&r!=='cannibal'))?!!p.gainedUsed:!!p.used}
 function spendAbility(p,r){if(p.gained===r||p.v5ExtraAbility===r||(p.role==='cannibal'&&r!=='cannibal'))p.gainedUsed=true;else p.used=true}
 
-function portraitPath(p,script=scriptId()){const art=portraitForRole(role(p),script);return typeof location!=='undefined'&&location.pathname==='/host'?art.replace(/^portraits\/(.*)\.png$/,'seat-art/$1.webp'):art}
+function portraitPath(p,script=scriptId()){const art=portraitForRole(role(p),script);return typeof location!=='undefined'&&location.pathname==='/host'?art.replace(/^portraits\/(.*)\.(?:png|webp)$/,'seat-art/$1.webp'):art}
 
 // Shared player-facing rules: UI and exported boards use exactly this text.
 const PLAYER_RULES={
@@ -427,7 +427,18 @@ function isExpandedScript(id=scriptId()){return !!SCRIPTS[id]?.expanded}
 function setupRangeError(n,id){const s=SCRIPTS[id];return !s||!Number.isInteger(n)||n<s.min||n>s.max?`请选择${s?.name||'有效剧本'}支持的人数（${s?s.min===s.max?s.min:s.min+'—'+s.max:'6—15'}人，不含说书人）`:''}
 function apparentAbility(p,r){return hasAbility(p,r)||(['drunk','marionette'].includes(p.role)&&p.shown===r)||(p.role==='cannibal'&&p.gained==='drunk'&&p.cannibalShown===r)}
 const V5_PORTRAITS=new Set(["sailor","alchemist","cannibal","lunatic","politician","devilsadvocate","psychopath","goblin","huntsman","tealady","poppygrower","damsel","fearmonger","lleech"]);
-function portraitForRole(r,script=''){if(script==='oasis'&&SCRIPTS.oasis.roles.includes(r))return 'oasis-icons/'+r+'.webp';if(script==='sword'&&SCRIPTS.sword?.roles.includes(r))return `portraits/sword-anime/${r}.png`;if(['general','goon'].includes(r)||script==='hengxing'&&SCRIPTS.hengxing.roles.includes(r))return `portraits/hengxing-square/${r}.png`;if(Object.hasOwn(V5_NEW_ROLES,r))return asylumRoleToken(r,'V5.0.0');if(ASYLUM_NEW_ROLES.includes(r))return asylumRoleToken(r);return ['chambermaid','noble','cannibal','marionette'].includes(r)?`portraits/expanded-v1/${r}.png`:`portraits/${TB_ROLES.includes(r)?'reviewed-v1':'sv-reviewed-v1'}/${r}.png`}
+const oasisArtGroups={
+ noble:'expanded-v1',cannibal:'hengxing-square',huntsman:'hengxing-square',poppygrower:'hengxing-square',
+ damsel:'hengxing-square',psychopath:'hengxing-square',poisoner:'reviewed-v1',snakecharmer:'sv-reviewed-v1',
+ savant:'sv-reviewed-v1',barber:'sv-reviewed-v1',pithag:'sv-reviewed-v1',vigormortis:'sv-reviewed-v1'
+};
+function portraitForRole(r,script=''){
+ if(script==='oasis'&&SCRIPTS.oasis.roles.includes(r)){
+   if(r==='drunk')return 'oasis-icons/drunk.webp';
+   return oasisArtGroups[r]?'portraits/'+oasisArtGroups[r]+'/'+r+'.png':'portraits/oasis/'+r+'.webp';
+ }
+ if(script==='asylum'&&r==='balloonist')return 'portraits/oasis/balloonist.webp';
+ if(script==='sword'&&SCRIPTS.sword?.roles.includes(r))return `portraits/sword-anime/${r}.png`;if(['general','goon'].includes(r)||script==='hengxing'&&SCRIPTS.hengxing.roles.includes(r))return `portraits/hengxing-square/${r}.png`;if(Object.hasOwn(V5_NEW_ROLES,r))return asylumRoleToken(r,'V5.0.0');if(ASYLUM_NEW_ROLES.includes(r))return asylumRoleToken(r);return ['chambermaid','noble','cannibal','marionette'].includes(r)?`portraits/expanded-v1/${r}.png`:`portraits/${TB_ROLES.includes(r)?'reviewed-v1':'sv-reviewed-v1'}/${r}.png`}
 
 // Pinned author script: 飞越疯人院Ⅱ v1.1.1, published 2025-09-12.
 const ASYLUM_NEW_ROLES=["pixie", "paperboy", "bard", "balloonist", "exorcist", "innkeeper", "martyra", "magician", "lunatic", "snowman", "hermit", "doll", "mastermind", "xaan", "pukka"];
