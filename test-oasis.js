@@ -4,6 +4,14 @@ const ctx=vm.createContext({structuredClone,confirm:()=>true,document:{getElemen
 for(const f of ['catalog','rules','sv-rules','sv-ui','extra-rules','extra-ui','asylum-rules','asylum-ui','v5-rules','v5-ui','oasis','app'])vm.runInContext(fs.readFileSync(__dirname+'/public/'+f+'.js','utf8'),ctx,{filename:f});
 const run=s=>vm.runInContext(s,ctx);
 assert.equal(delivery.publicBoard('oasis').length,23);
+for(const id of run('SCRIPTS.oasis.roles')){
+ const shown=id==='drunk'?'engineer':id;
+ const art=delivery.openingCard({script:'oasis',players:[{seat:1,role:id,shown}]},1).portrait;
+ assert(art.startsWith('seat-art/')&&fs.existsSync(__dirname+'/public/'+art),id);
+ assert(fs.existsSync(__dirname+'/public/'+run("portraitForRole('"+shown+"','oasis')")),id);
+ if(id==='drunk')assert.equal(art,'seat-art/oasis/engineer.webp');
+}
+assert.equal(run("portraitForRole('balloonist','oasis')"),run("portraitForRole('balloonist','asylum')"));
 assert.equal(delivery.eligibleScripts(6).includes('oasis'),false);
 assert.equal(delivery.eligibleScripts(15).includes('oasis'),true);
 run(`let seed=194, rng=()=>((seed=(1664525*seed+1013904223)>>>0)/2**32);
