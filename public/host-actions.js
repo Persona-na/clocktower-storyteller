@@ -60,13 +60,13 @@ if(document.documentElement.classList.contains('cloud-host')){
         const available=S.players.filter(q=>!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
         if(available.length)add('nominate','提名一名玩家',1,1,{kind:'table',targets:available});
       }
+      const artist=artistQuestionForm(S,p);if(artist)out.push(artist);
       const arc=arcanistGuessForm(S,p);if(arc)out.push(arc);
       const guess=damselGuessForm(S,p);
       if(guess)out.push(guess);
       if(S.pending?.some(q=>q.kind==='notice'&&q.player===p.id))continue;
       const offer=r=>catalog?scriptRoles().includes(r):known(r)||hasAbility(p,r);
       if(discussion && p.alive){
-        if(offer('artist')&&(catalog||!abilityUsed(p,'artist')))add('artist_question','艺术家提问',0,0,{kind:'private',question:true});
         if(offer('slayer')&&(catalog||!p.used))add('slayer','猎手开枪',1,1);
         if(scriptRoles().includes('juggler')&&offer('juggler')&&(catalog||((p.firstDay||1)===S.round&&!p.juggle)))
           add('juggler','杂耍猜测',0,5,{pairs:true,roles:pool()});
@@ -129,7 +129,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     }
     return out;
   }
-  const dayRole=f=>f.id!=='arcanist'&&f.id!=='damsel'&&!['night','table'].includes(f.kind);
+  const dayRole=f=>f.id!=='artist_question'&&f.id!=='arcanist'&&f.id!=='damsel'&&!['night','table'].includes(f.kind);
   function forms(){
     if(S?.phase!=='day')return buildForms();
     const events=currentGameEvents();

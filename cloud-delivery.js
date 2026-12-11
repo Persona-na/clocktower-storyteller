@@ -6,8 +6,8 @@ const catalog = vm.createContext({});
 for (const file of ['catalog.js','sword-rules.js','oasis.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'public',file),'utf8'),catalog);
 }
-const {scripts,roles,portrait,arcanistGuessForm,damselGuessForm,playerBallot} = vm.runInContext(
-  '({scripts:SCRIPTS,roles:R,portrait:portraitForRole,arcanistGuessForm,damselGuessForm,playerBallot})',catalog
+const {scripts,roles,portrait,artistQuestionForm,arcanistGuessForm,damselGuessForm,playerBallot} = vm.runInContext(
+  '({scripts:SCRIPTS,roles:R,portrait:portraitForRole,artistQuestionForm,arcanistGuessForm,damselGuessForm,playerBallot})',catalog
 );
 const boardTexts=require('./player-board-text.json');
 const asylumBoard=new Map(require('./fixtures/asylum-v1.1.1.json').map(row=>[row.name,row]));
@@ -148,4 +148,4 @@ function publicSeats(state,names){
     return member;
   }).sort((a,b)=>a.seat-b.seat);
 }
-module.exports={arcanistGuessForm,publicSeats,playerBallot,damselGuessForm,eligibleScripts,openingCard,publicBoard,publicBoardGuide,publicEvents,initDelivery};
+module.exports={artistQuestionForm,arcanistGuessForm,publicSeats,playerBallot,damselGuessForm,eligibleScripts,openingCard,publicBoard,publicBoardGuide,publicEvents,initDelivery};
