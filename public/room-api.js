@@ -9,6 +9,6 @@ async function roomRequest(path, body) {
 }
 function showRoomMail(element, messages) {
   element.replaceChildren(...messages.map(m=>{
-    const p=document.createElement('p');p.textContent=m.sender+' · '+m.content;if(m.image){const img=document.createElement('img');img.src=m.image;img.alt=m.content;img.loading='lazy';p.append(img);}return p;
+    const p=document.createElement('p');p.textContent=m.sender+' · '+m.content+(typeof m.confirmed==='boolean'?(m.confirmed?'（已确认）':'（待确认）'):'');if(m.image){const img=document.createElement('img');img.src=m.image;img.alt=m.content;img.loading='lazy';p.append(img);}return p;
   }));
 }

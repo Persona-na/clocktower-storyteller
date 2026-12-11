@@ -20,6 +20,7 @@ function cloudGateway(db, secret, lobby, actions) {
   `);
   if(!db.prepare('PRAGMA table_info(seats_cloud)').all().some(column=>column.name==='nickname'))
     db.exec("ALTER TABLE seats_cloud ADD COLUMN nickname TEXT NOT NULL DEFAULT ''");
+  const notices=require('./player-notices').playerNotices(db);
   function current() {
     const row = db.prepare("SELECT state FROM games WHERE id='local'").get();
     return row ? JSON.parse(row.state) : null;
@@ -87,7 +88,7 @@ function cloudGateway(db, secret, lobby, actions) {
       const state=current();
       if(!state || lobby.read())return json([]);
       if(route==='/api/action-menu' && post){actions.publish(state,body);return json({ok:true});}
-      if(route==='/api/action-queue' && post){if(body.game!==state.startedSeq)reject(409,'对局已切换');actions.reject(state,body.id);return json({ok:true});}
+      if(route==='/api/action-queue' && post){if(body.game!==state.startedSeq)reject(409,'对局已切换');actions.reject(state,body.id,body.reason);return json({ok:true});}
       if(new URL(req.url,'http://localhost').searchParams.has('snapshot'))return json({revision:state.revision,rows:actions.pending(state)});
       return json(actions.pending(state));
     }
@@ -119,6 +120,10 @@ function cloudGateway(db, secret, lobby, actions) {
         seat=Number(post?body.seat:new URL(req.url,'http://localhost').searchParams.get('seat'));
       }
       if(!state.players.some(p=>p.seat===seat)) reject(400,'无效座位');
+      if(post&&route==='/api/player'&&body.action==='notice-read'){
+        if(body.game!==game||!Number.isSafeInteger(body.id))reject(400,'无效消息');
+        notices.read(game,seat,body.id);return json({ok:true});
+      }
       if(post && route==='/api/player' && body.action==='nickname'){
         reject(400,'请在我的页面修改昵称');
       }
@@ -141,11 +146,20 @@ function cloudGateway(db, secret, lobby, actions) {
       }
       if(post) {
         if(body.action!=='message'||typeof body.text!=='string'||!body.text.trim()||body.text.length>2000) reject(400,'请输入 1–2000 字的消息');
-        db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,route==='/api/room'?'说书人':'玩家',body.text.trim());
+        if(route==='/api/room'&&body.confirmRead!==undefined&&typeof body.confirmRead!=='boolean')reject(400,'无效消息类型');
+        const text=body.text.trim();
+        lobby.transaction(()=>{
+          const row=db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,route==='/api/room'?'说书人':'玩家',text);
+          if(route==='/api/room')notices.add(game,seat,body.confirmRead?'private':'letter',{items:[{text}],...(body.confirmRead?{mailId:Number(row.lastInsertRowid)}:{})});
+        });
         return json({ok:true});
       }
       const binding=db.prepare('SELECT card FROM seats_cloud WHERE game=? AND seat=?').get(game,seat);
       const messages=db.prepare('SELECT id,sender,content,image FROM (SELECT id,sender,content,image FROM mail_cloud WHERE game=? AND seat=? ORDER BY id DESC LIMIT 100) ORDER BY id').all(game,seat);
+      if(route==='/api/room'){
+        const receipts=new Map(db.prepare("SELECT json_extract(body,'$.mailId') AS mailId,seen FROM player_notices WHERE game=? AND seat=? AND kind='private' AND json_extract(body,'$.mailId') IS NOT NULL").all(game,seat).map(r=>[r.mailId,!!r.seen]));
+        for(const m of messages)if(receipts.has(m.id))m.confirmed=receipts.get(m.id);
+      }
       const options=actions.menus(state).filter(f=>f.seat===seat && (state.phase!=='day'||f.kind==='table'||f.id==='damsel'||f.directed));
       const pendingScopes=new Set(actions.pending(state).filter(r=>r.seat===seat).map(r=>r.scope));
       const nightSubmitted=state.phase==='night'&&options.some(f=>f.kind==='night'&&pendingScopes.has(f.scope));
@@ -162,7 +176,7 @@ function cloudGateway(db, secret, lobby, actions) {
       }
       const names=new Map(db.prepare('SELECT seat,nickname FROM seats_cloud WHERE game=?').all(game).map(row=>[row.seat,row.nickname]));
       const members=publicSeats(state,names);
-      return json({members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!(f.directed||f.id==='damsel')||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
+      return json({...(route==='/api/player'?{notices:notices.list(game,seat),noticeRoom:req.account.room}:{}),members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!(f.directed||f.id==='damsel')||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {

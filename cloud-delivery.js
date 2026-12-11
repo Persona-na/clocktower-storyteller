@@ -91,9 +91,19 @@ function initDelivery(db) {
   if(!db.prepare('PRAGMA table_info(mail_cloud)').all().some(c=>c.name==='image'))
     db.exec('ALTER TABLE mail_cloud ADD COLUMN image TEXT');
   const save=db.prepare('INSERT INTO mail_cloud(game,seat,sender,content,image) VALUES(?,?,?,?,?)');
+  const notices=require('./player-notices').playerNotices(db);
   return function deliver(state,events) {
-    for(const {type,payload:p} of events) {
+    const privateMail=new Map();
+    for(const {type,payload:p,phase,seq} of events) {
       if(!p)continue;
+      const notifySeat=(id,kind,body)=>{const q=state.players.find(q=>q.id===id);if(q)notices.add(state.startedSeq,q.seat,kind,body,seq);};
+      if(type==='game_started'||type==='game_ended'){
+        for(const q of state.players)notices.add(state.startedSeq,q.seat,type==='game_started'?'identity':'result',type==='game_started'?{}:{text:state.result?.result||p.result||'对局结束'},seq);
+      }
+      if(type==='nomination_started')notifySeat(p.target,'banner',{text:'你被提名了，请准备辩护。'});
+      if(type==='phase_changed'&&p.to==='day')for(const id of p.deaths||[])if(state.players.some(q=>q.id===id&&!q.alive))notifySeat(id,'banner',{text:'黎明已公布，你已死亡。'});
+      if(phase==='day'&&['player_died','player_revived'].includes(type))notifySeat(p.player,'banner',{text:type==='player_died'?'你已死亡。':'你已复活。'});
+      if(type==='action_undone')notices.undo(state.startedSeq,p.from,p.to);
       if(type==='public_announcement' && typeof p.text==='string'){
         for(const seat of state.players)save.run(state.startedSeq,seat.seat,'公开播报',p.text,null);
         continue;
@@ -108,8 +118,13 @@ function initDelivery(db) {
         recipient=p.player;text='你的穿越任务卡';image='/voyager-quests/'+p.quest+'.png';
       }
       const player=state.players.find(q=>q.id===recipient);
-      if(player && text)save.run(state.startedSeq,player.seat,'说书人',text,image);
+      if(player && text){
+        save.run(state.startedSeq,player.seat,'说书人',text,image);
+        if(!privateMail.has(player.seat))privateMail.set(player.seat,[]);
+        privateMail.get(player.seat).push({text,image});
+      }
     }
+    for(const [seat,items] of privateMail)notices.add(state.startedSeq,seat,'private',{items},events.at(-1)?.seq);
   };
 }
 function eligibleScripts(n) {

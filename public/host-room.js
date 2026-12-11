@@ -1,6 +1,6 @@
 if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tutorial')){
   const panel=document.createElement('dialog');panel.className='room-panel';
-  panel.innerHTML='<div class="bar"><h2>玩家通信</h2><button data-close>关闭</button></div><label>接收座位<select></select></label><label data-hero hidden>勇者立绘<select data-art><option value="male">男性勇者</option><option value="female">女性勇者</option></select></label><button data-invite>生成座位找回链接</button><input hidden readonly aria-label="座位邀请链接"><div data-mail></div><label>给该座位的消息<textarea maxlength="2000"></textarea></label><button data-send>发送私信</button><details><summary>发送选择题</summary><label>给玩家的问题<input data-question maxlength="500"></label><label>可选回答（每行一项）<textarea data-options placeholder="是&#10;否"></textarea></label><button data-ask>发送选项</button></details><p role="status"></p>';
+  panel.innerHTML='<div class="bar"><h2>玩家通信</h2><button data-close>关闭</button></div><label>接收座位<select></select></label><label data-hero hidden>勇者立绘<select data-art><option value="male">男性勇者</option><option value="female">女性勇者</option></select></label><button data-invite>生成座位找回链接</button><input hidden readonly aria-label="座位邀请链接"><div data-mail></div><label>给该座位的消息<textarea maxlength="2000"></textarea></label><label><input type="checkbox" data-confirm-read> 需要玩家确认</label><button data-send>发送私信</button><details><summary>发送选择题</summary><label>给玩家的问题<input data-question maxlength="500"></label><label>可选回答（每行一项）<textarea data-options placeholder="是&#10;否"></textarea></label><button data-ask>发送选项</button></details><p role="status"></p>';
   document.body.append(panel);
   const find=q=>panel.querySelector(q),select=find('select'),invite=find('input'),draft=find('textarea'),notice=find('[role=status]');
   const button=document.createElement('button');button.textContent='玩家通信';document.querySelector('header').append(button);
@@ -44,9 +44,9 @@ if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tut
     if(!S?.players?.length)return toast('请先创建对局');
     game=S.startedSeq;select.replaceChildren(...S.players.map(p=>new Option(p.seat+' 号',p.seat)));
     if(newestSeat)select.value=String(newestSeat);
-    invite.hidden=true;draft.value='';notice.textContent='';panel.showModal();refresh();timer=setInterval(refresh,3000);
+    invite.hidden=true;draft.value='';find('[data-confirm-read]').checked=false;notice.textContent='';panel.showModal();refresh();timer=setInterval(refresh,3000);
   };
-  select.onchange=()=>{find('[data-question]').value='';find('[data-options]').value='';invite.hidden=true;draft.value='';notice.textContent='';find('[data-mail]').replaceChildren();refresh();};
+  select.onchange=()=>{find('[data-question]').value='';find('[data-options]').value='';invite.hidden=true;draft.value='';find('[data-confirm-read]').checked=false;notice.textContent='';find('[data-mail]').replaceChildren();refresh();};
   panel.onclose=()=>clearInterval(timer);find('[data-close]').onclick=()=>panel.close();
   async function send(action,extra={}){
     return roomRequest('/api/room',{...fields(),action,...extra});
@@ -69,7 +69,7 @@ if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tut
   };
   find('[data-send]').onclick=async e=>{
     const b=e.currentTarget;b.disabled=true;
-    try{await send('message',{text:draft.value});draft.value='';await refresh();notice.textContent='已发送';}
+    try{await send('message',{text:draft.value,confirmRead:find('[data-confirm-read]').checked});draft.value='';find('[data-confirm-read]').checked=false;await refresh();notice.textContent='已发送';}
     catch(err){notice.textContent=err.message;}finally{b.disabled=false;}
   };
 }

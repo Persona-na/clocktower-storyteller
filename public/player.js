@@ -3,6 +3,7 @@
   const status=message=>{el('status').textContent=message;};
   const account=await accountEntry(el,status);
   if(!account)return;
+  const notices=playerNoticeView(el);
   const refreshButton=el('refreshPlayer');refreshButton.hidden=false;
   const invite=location.hash.slice(1);
   try{
@@ -34,6 +35,7 @@
   let previousRequired=new Set(),submittedScope=null;
   openActions.onclick=()=>actionDialog.showModal();
   el('closeActions').onclick=()=>actionDialog.close();
+  actionDialog.addEventListener('close',()=>{el('retryReason').hidden=true;});
   const drawActions=playerActionControls(async body=>{
     await roomRequest('/api/player',body);
     submittedScope=body.scope;
@@ -52,8 +54,9 @@
     drawActions(ordered,data.game);
     if(!available||(previousRequired.size&&!next.size)||(submittedScope&&!required.some(f=>f.scope!==submittedScope))){
       if(actionDialog.open)actionDialog.close();
-    }else if(fresh&&!document.body.classList.contains('profile-view')&&!actionDialog.open)actionDialog.showModal();
-    previousRequired=next;submittedScope=null;
+    }else if(fresh&&!document.hidden&&!document.body.classList.contains('profile-view')&&!document.querySelector('dialog[open]'))actionDialog.showModal();
+    if(actionDialog.open||!fresh)previousRequired=next;
+    submittedScope=null;
   }
   let lastPublic,lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
   let lastSeats='';
@@ -136,7 +139,7 @@
 
     try{
       const data=await roomRequest('/api/player');
-      if(data.waiting){if(!sending)showWaiting(data);delay=2000;game=undefined;if(manual)status('已刷新');return;}
+      if(data.waiting){notices.reset();if(!sending)showWaiting(data);delay=2000;game=undefined;if(manual)status('已刷新');return;}
       if(game!==data.game){hideBoard();el('message').value='';game=data.game;}
       drawTable(data);el('waiting').hidden=true;
       el('heading').textContent=data.seat+' 号座位';
@@ -153,7 +156,9 @@
         delay=1200;
         el('nightTurnTitle').textContent=turn?'轮到你行动':data.nightSubmitted?'选择已提交，等待结算':'请等待夜间通知';
       }
+      if(data.notices?.some(n=>n.kind==='identity'))notices.update(data);
       updateActions(data);
+      notices.update(data);
       renderBoard(data);
       const events=data.publicEvents||[],eventKey=JSON.stringify(events);
       if(lastPublic!==eventKey){
@@ -164,10 +169,10 @@
         lastPublic=eventKey;
       }
       const mail=JSON.stringify(data.messages);
-      if(mail!==lastMail){lastMail=mail;showRoomMail(el('mail'),data.messages.filter(m=>m.sender!=='公开播报'));}el('seat').hidden=el('chat').hidden=false;status(manual?'已刷新':'');
+      if(mail!==lastMail){el('mailDetails').open=false;lastMail=mail;showRoomMail(el('mail'),data.messages.filter(m=>m.sender!=='公开播报'));}el('seat').hidden=el('chat').hidden=false;status(manual?'已刷新':'');
     }catch(err){
       status(err.message);
-      if([403,409].includes(err.status)){hideBoard();feedback.close();el('openFeedback').hidden=true;el('publicTable').hidden=true;el('waiting').hidden=el('seat').hidden=el('chat').hidden=true;el('heading').textContent='当前未入座';delay=0;return;}
+      if([403,409].includes(err.status)){notices.reset();hideBoard();feedback.close();el('openFeedback').hidden=true;el('publicTable').hidden=true;el('waiting').hidden=el('seat').hidden=el('chat').hidden=true;el('heading').textContent='当前未入座';delay=0;return;}
     }finally{loading=false;refreshButton.disabled=false;if(delay)timer=setTimeout(refresh,delay);}
 
   }

@@ -251,7 +251,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     panel.querySelectorAll('[data-request-detail]').forEach(el=>el.remove());
     for(const r of active){
       const no=document.createElement('button');no.textContent='退回重选';
-      no.onclick=async()=>{try{await roomRequest('/api/action-queue',{game:S.startedSeq,id:r.id});await sync();}catch(e){toast(e.message);}};
+      no.onclick=async()=>{const reason=prompt('退回原因（可留空）','');if(reason===null)return;try{await roomRequest('/api/action-queue',{game:S.startedSeq,id:r.id,reason});await sync();}catch(e){toast(e.message);}};
       if(r.form.kind==='night'&&!r.answer.pass){
         apply(r);
         const confirmButton=$('resolve')||$('swResolve');
