@@ -8,6 +8,10 @@ function playerNoticeView(el){
    el('noticeBody').replaceChildren();el('identityDetails').open=el('mailDetails').open=false;el('retryReason').hidden=true;
  }
  function title(n){
+   if(n.kind==='nomination'){
+     const seat=num=>num+'号'+(latest.members?.find(m=>m.seat===num)?.nickname||'');
+     return seat(n.body.actorSeat)+' 提名了 '+seat(n.body.targetSeat)+'。';
+   }
    if(n.kind==='letter')return '说书人发来私信';
    if(n.kind==='identity')return '你有新的身份信息';
    if(n.kind==='result')return '对局结束';
@@ -66,7 +70,7 @@ function playerNoticeView(el){
      for(const n of display){
        const button=document.createElement('button');button.textContent=title(n);
        button.onclick=async()=>{
-         if(n.kind==='banner'||n.kind==='retry'){
+         if(n.kind==='banner'||n.kind==='retry'||n.kind==='nomination'){
            try{await acknowledge(n);if(latest)update(latest);}catch(e){el('status').textContent=e.message;}
          }else open(n);
        };bar.append(button);

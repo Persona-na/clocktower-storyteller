@@ -10,9 +10,11 @@ deliver(state,[ev('game_started'),ev('effect_created',{target:'a',kind:'poison'}
 assert.deepEqual(alerts.list(1,2).map(n=>n.kind),['identity']);
 deliver(state,[ev('information_delivered',{recipient:'a',content:'2号',reason:'secret'}),ev('quest_assigned',{player:'a',quest:'death-return'})]);
 const group=alerts.list(1,1).at(-1);assert.equal(group.body.items.length,2);assert(!JSON.stringify(group).includes('secret'));
-deliver(state,[ev('phase_changed',{to:'day',deaths:['b']}),ev('nomination_started',{target:'a'},'day'),ev('vote_recorded',{},'day')]);
-assert.deepEqual(alerts.list(1,2).map(n=>n.kind),['identity','banner']);
-assert.equal(alerts.list(1,1).at(-1).body.text,'你被提名了，请准备辩护。');
+deliver(state,[ev('phase_changed',{to:'day',deaths:['b']}),ev('nomination_started',{actor:'a',target:'b'},'day'),ev('vote_recorded',{},'day')]);
+assert.deepEqual(alerts.list(1,2).map(n=>n.kind),['identity','banner','nomination']);
+for(const seat of [0,1,2])assert.equal(alerts.list(1,seat).at(-1).body.text,'1号提名了2号。');
+alerts.read(1,0,alerts.list(1,0)[0].id);
+assert.equal(alerts.list(1,0).length,0);
 deliver(state,[ev('action_undone',{from:7,to:7},'day')]);
 assert.equal(alerts.list(1,1).at(-1).id,group.id);
 console.log('PASS player notices: private grouping, hidden effects and night deaths, dawn, nomination and undo');
