@@ -45,6 +45,10 @@ $('board').querySelectorAll('[data-player]').forEach(el=>el.onclick=()=>{selecte
 const p=S.players.find(x=>x.id===selected);$('detail').textContent=p?`${p.seat}号 · ${p.alignment==='evil'?'邪恶':'善良'}${p.master?' · 主人：'+name(p.master):''}${impairments(p).length?' · '+impairments(p).map(e=>e.reason).join('、'):''}${p.twin?' · 双子：'+name(p.twin):''}${madnessRoleSummary(p)?' · '+madnessRoleSummary(p):''}${ROLE_INFO[p.role]?' · '+(isV5()?SCRIPTS.hengxing.playerRules[p.role]?.text||ROLE_INFO[p.role].hint:ROLE_INFO[p.role].hint):''}`:'点击头像记录宣称角色与信息；夜间点击编号或角色区域选择行动目标。';
 $('log').innerHTML=S.events.slice().reverse().map(e=>`<div class="entry">${e.seq} · ${e.round}${e.phase==='night'?'夜':'天'} · ${esc(e.type)} <span>${esc(JSON.stringify(e.payload,(key,value)=>key==='name'?undefined:value))}</span></div>`).join('');
 if(S.phase!=='ended'&&isV5()&&S.v5Outcome)v5OutcomePanel();else if(S.phase==='night'){nightPanel(task);if(scriptId()==='sv')appendNightMadness();}else if(S.phase==='day'){if(scriptId()==='oasis')oasisDayPanel();else if(scriptId()==='sword')swordDayPanel();else if(isV5())v5DayPanel();else if(isAsylum())asylumDayPanel();else if(isExpandedScript())extraDayPanel();else if(scriptId()==='sv')svDayPanel();else dayPanel();}else $('panel').innerHTML=`<h2>${S.result.result}</h2><p>${esc(S.result.reason)}</p>`;
+if(S.phase==='day'){
+ const ballots=hostBallotMarkup();
+ if(ballots)$('panel').insertAdjacentHTML('afterbegin',ballots);
+}
 if(isAsylum())asylumAppendTools();
 if(scriptId()==='oasis'&&S.phase!=='ended')oasisCustomControls();
 if(scriptId()==='sword'&&S.phase==='night')swordAppendNightTools();
@@ -134,6 +138,21 @@ function boardVoteMarkup(){
  const offset=horizontal?`margin-left:${x>0?-155:155}px`:`margin-top:${y>0?-155:155}px`;
  if(document.documentElement?.classList?.contains('cloud-host'))return '';
  return `<div class="board-vote ${horizontal?'beside':'above-below'}" role="group" aria-label="${p.seat}号投票" style="left:${50+39*x}%;top:${50+39*y}%;${offset}"><strong>${p.seat}号 · 请计票</strong><span>是否赞成处决${esc(name(v.target))}？</span><small>已记 ${v.votes.length}/${voteOrder(v).length} · 赞成 ${v.votes.filter(q=>q.yes).length} · 门槛 ${v.threshold}</small>${!p.alive?'<em>赞成将消耗死亡票</em>':''}<div><button id="boardVoteYes" class="primary">赞成</button><button id="boardVoteNo">不赞成</button></div></div>`;
+}
+function hostBallotMarkup(){
+ const current=S.currentVote;
+ const v=current||S.nominations?.at(-1);
+ if(!v||v.debating||!Array.isArray(v.votes)||(!current&&!v.votes.length))return '';
+ const recorded=new Map(v.votes.map(x=>[x.player,x.yes]));
+ const voters=current?voteOrder(v):v.votes.map(x=>S.players.find(p=>p.id===x.player)).filter(Boolean);
+ const next=current&&voters.find(p=>!recorded.has(p.id));
+ const rows=voters.map(p=>{
+   const result=recorded.has(p.id)?(recorded.get(p.id)?'赞成':'不赞成'):(p===next?'正在投票':'待投');
+   return `<li><span>${p.seat}号 <span data-seat-nickname="${p.seat}">${esc(tableNickname(p.seat))}</span></span><b>${result}</b></li>`;
+ }).join('');
+ const title=current?'本次投票':'上次投票';
+ const count=v.votes.filter(x=>x.yes).length;
+ return `<section class="host-ballots"><h3>${title} · 处决${esc(name(v.target))}</h3><p>已投 ${v.votes.length}/${voters.length} · 赞成 ${count} 票 · 门槛 ${v.threshold} 票</p><ol>${rows}</ol></section>`;
 }
 function voteOrder(v=S.currentVote){return orderedVoters(S.players,v)}
 function pendingVoters(v=S.currentVote){return voteOrder(v).filter(p=>!v.votes.some(x=>x.player===p.id))}

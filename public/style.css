@@ -138,3 +138,7 @@ body{background:radial-gradient(ellipse at 35% 20%,#233039 0,#121922 50%,#0d1119
 
 .seat-nickname:not(:empty){display:block;max-width:100%;overflow-wrap:anywhere;font-size:13px;line-height:1.25;color:#fff}
 .seat-nickname:empty{display:none}
+
+.host-ballots ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.25rem .75rem;list-style:none;padding:0}
+.host-ballots li{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;border-bottom:1px solid #89765455;padding:.25rem 0}
+.host-ballots li b{white-space:nowrap}

@@ -10,9 +10,16 @@ for(const script of ['tb','sv']){
  run(`S.script='${script}';S.players[1].alive=false;S.players[1].vote=false;S.players[3].alive=false;S.currentVote={id:1,target:'p1',votes:[],threshold:3}`);
  assert.deepEqual(values('pendingVoters().map(p=>p.id)'),['p3','p4','p5','p6','p7','p1']);
  run('recordVote(false);recordVote(true)');
+ const ballots=run('hostBallotMarkup()');
+ assert.match(ballots,/3号 .*?<b>不赞成<\/b>/);
+ assert.match(ballots,/4号 .*?<b>赞成<\/b>/);
+ assert.match(ballots,/5号 .*?<b>正在投票<\/b>/);
+ assert.match(ballots,/6号 .*?<b>待投<\/b>/);
+ assert.doesNotMatch(ballots,/data-seat-nickname="2"/);
  assert.equal(run('S.players[3].vote'),false);
  assert.equal(run('voteOrder().length'),6);
  run('while(S.currentVote)recordVote(false)');
+ assert.match(run('hostBallotMarkup()'),/上次投票 · 处决1号/);
  assert.equal(run('S.nominations[0].total'),1);
  assert.equal(run("S.nominations[0].votes.some(x=>x.player==='p2')"),false);
  run("S.currentVote={id:2,target:'p1',votes:[],threshold:3}");
