@@ -94,7 +94,7 @@ function swordElementalist(p,q){
  if(valid(p)){S.currentVote=null;execute(q);toNight()}
 }
 function swordArcGuess(p,k){
- if(!p.arcPair.includes(k)||p.arcGuessed)throw Error('当前不能猜测');
+ if(!arcanistGuessForm(S,p)||!p.arcPair.includes(k))throw Error('当前不能猜测');
  p.arcGuessed=true;if(valid(p)&&!swordRoleInPlay(k))swordGain(p,k);
  event('ability_resolved',{actor:p.id,ability:'arcanist',guess:k,gained:p.gained||null});swordRefresh();swordCheck();
 }

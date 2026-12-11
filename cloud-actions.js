@@ -1,5 +1,5 @@
 // The storyteller publishes only player-safe choices from the active rules engine.
-const {damselGuessForm,playerBallot}=require('./cloud-delivery');
+const {arcanistGuessForm,damselGuessForm,playerBallot}=require('./cloud-delivery');
 function playerActions(db,autoResolve){
   db.exec(`CREATE TABLE IF NOT EXISTS action_menu_cloud(game INTEGER PRIMARY KEY,revision INTEGER,menu TEXT);
     CREATE TABLE IF NOT EXISTS player_prompt_cloud(id INTEGER PRIMARY KEY,game INTEGER,seat INTEGER,round INTEGER,phase TEXT,label TEXT,options TEXT,answered INTEGER DEFAULT 0);
@@ -10,9 +10,11 @@ function playerActions(db,autoResolve){
   const mail=(game,seat,text)=>db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,'行动记录',text);
   function menus(s){
     const row=db.prepare('SELECT menu FROM action_menu_cloud WHERE game=? AND revision=?').get(s.startedSeq,s.revision);
-    const forms=row?JSON.parse(row.menu).filter(f=>f.id!=='damsel'&&f.id!=='vote'):[];
+    const forms=row?JSON.parse(row.menu).filter(f=>f.id!=='arcanist'&&f.id!=='damsel'&&f.id!=='vote'):[];
     const ballot=playerBallot(s);if(ballot)forms.push(ballot);
-    for(const player of s.players||[]){const guess=damselGuessForm(s,player);if(guess)forms.push(guess);}
+    for(const player of s.players||[]){
+      const arc=arcanistGuessForm(s,player);if(arc)forms.push(arc);
+      const guess=damselGuessForm(s,player);if(guess)forms.push(guess);}
     return forms;
   }
   function publish(s,body){
@@ -69,7 +71,7 @@ function playerActions(db,autoResolve){
     const summary=form.label+(answer.question?' · '+answer.question:'')+(pass?' · 本次放弃':choices.length?' · '+choices.join('、'):'');
     const old=pending(s).find(r=>r.seat===seat&&r.scope===form.scope);
     if(old && JSON.stringify(old.answer)===JSON.stringify(answer))return {automatic:false};
-    if(old&&(form.directed||form.kind==='night'||form.id==='damsel'))fail('本步选择已提交，等待说书人处理');
+    if(old&&(form.id==='arcanist'||form.directed||form.kind==='night'||form.id==='damsel'))fail('本步选择已提交，等待说书人处理');
     if(old)db.prepare("UPDATE action_request_cloud SET status='replaced' WHERE id=?").run(old.id);
     const inserted=db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
       .run(s.startedSeq,seat,form.scope,JSON.stringify(form),JSON.stringify(answer),summary);

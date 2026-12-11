@@ -614,6 +614,14 @@ function damselGuessForm(state,player){
    kind:'public',min:1,max:1,targets:state.players.map(p=>p.seat),roles:[]};
 }
 
+function arcanistGuessForm(state,p){
+ if(state.script!=='sword'||state.phase!=='day'||state.round!==2||!p.alive||
+    !hasAbility(p,'arcanist')||p.arcGuessed||!Array.isArray(p.arcPair)||p.arcPair.length!==2||
+    !p.arcPair.every(id=>R[id]))return null;
+ return {id:'arcanist',kind:'private',label:'秘术师 · 私下猜测场外角色',seat:p.seat,
+   scope:[state.startedSeq,state.round,'day',p.seat,'arcanist',''].join('/'),
+   min:0,max:0,targets:[],roles:p.arcPair.map(id=>({id,label:R[id][0]}))};
+}
 function orderedVoters(playersAtTable,v){if(!v)return [];const start=playersAtTable.findIndex(p=>p.id===v.target)+1;const players=playersAtTable.map((_,i)=>playersAtTable[(start+i)%playersAtTable.length]).filter(p=>p.alive||p.vote||v.votes.some(x=>x.player===p.id));return v.potionFirst?[...players.filter(p=>p.id===v.potionFirst),...players.filter(p=>p.id!==v.potionFirst)]:players}
 
 function playerBallot(state){
