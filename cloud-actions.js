@@ -1,5 +1,5 @@
 // The storyteller publishes only player-safe choices from the active rules engine.
-const {arcanistGuessForm,damselGuessForm,playerBallot}=require('./cloud-delivery');
+const {artistQuestionForm,arcanistGuessForm,damselGuessForm,playerBallot}=require('./cloud-delivery');
 function playerActions(db,autoResolve){
   db.exec(`CREATE TABLE IF NOT EXISTS action_menu_cloud(game INTEGER PRIMARY KEY,revision INTEGER,menu TEXT);
     CREATE TABLE IF NOT EXISTS player_prompt_cloud(id INTEGER PRIMARY KEY,game INTEGER,seat INTEGER,round INTEGER,phase TEXT,label TEXT,options TEXT,answered INTEGER DEFAULT 0);
@@ -10,9 +10,10 @@ function playerActions(db,autoResolve){
   const mail=(game,seat,text)=>db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,'行动记录',text);
   function menus(s){
     const row=db.prepare('SELECT menu FROM action_menu_cloud WHERE game=? AND revision=?').get(s.startedSeq,s.revision);
-    const forms=row?JSON.parse(row.menu).filter(f=>f.id!=='arcanist'&&f.id!=='damsel'&&f.id!=='vote'):[];
+    const forms=row?JSON.parse(row.menu).filter(f=>f.id!=='artist_question'&&f.id!=='arcanist'&&f.id!=='damsel'&&f.id!=='vote'):[];
     const ballot=playerBallot(s);if(ballot)forms.push(ballot);
     for(const player of s.players||[]){
+      const artist=artistQuestionForm(s,player);if(artist)forms.push(artist);
       const arc=arcanistGuessForm(s,player);if(arc)forms.push(arc);
       const guess=damselGuessForm(s,player);if(guess)forms.push(guess);}
     return forms;
@@ -24,6 +25,11 @@ function playerActions(db,autoResolve){
     // Expire choices only after the host has published the new SOP.
     const available=menus(s);
     for(const r of pending(s)){
+      const artist=available.find(f=>f.id==='artist_question'&&f.seat===r.seat);
+      if(artist&&r.form.id==='artist_question'&&r.form.directed&&r.scope.startsWith(artist.scope+'/instruction/')){
+        db.prepare('UPDATE action_request_cloud SET scope=?,form=? WHERE id=?').run(artist.scope,JSON.stringify(artist),r.id);
+        continue;
+      }
       if(!available.some(f=>f.seat===r.seat && f.scope===r.scope)){
         db.prepare("UPDATE action_request_cloud SET status='expired' WHERE id=?").run(r.id);
         mail(s.startedSeq,r.seat,r.summary+' · 行动时机已过');
@@ -69,13 +75,13 @@ function playerActions(db,autoResolve){
     const names=roles.map(k=>form.roles.find(r=>r.id===k).label);
     const choices=form.pairs?targets.map((n,i)=>n+'号 · '+names[i]):[...targets.map(n=>n+'号'),...names];
     const summary=form.label+(answer.question?' · '+answer.question:'')+(pass?' · 本次放弃':choices.length?' · '+choices.join('、'):'');
-    const old=pending(s).find(r=>r.seat===seat&&r.scope===form.scope);
+    const old=pending(s).find(r=>r.seat===seat&&(r.scope===form.scope||(form.id==='artist_question'&&r.form.id===form.id&&r.scope.startsWith(form.scope+'/instruction/'))));
     if(old && JSON.stringify(old.answer)===JSON.stringify(answer))return {automatic:false};
-    if(old&&(form.id==='arcanist'||form.directed||form.kind==='night'||form.id==='damsel'))fail('本步选择已提交，等待说书人处理');
+    if(old&&(form.id==='artist_question'||form.id==='arcanist'||form.directed||form.kind==='night'||form.id==='damsel'))fail('本步选择已提交，等待说书人处理');
     if(old)db.prepare("UPDATE action_request_cloud SET status='replaced' WHERE id=?").run(old.id);
     const inserted=db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
       .run(s.startedSeq,seat,form.scope,JSON.stringify(form),JSON.stringify(answer),summary);
-    if(!form.directed&&s.phase!=='night'&&autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
+    if(form.id!=='artist_question'&&!form.directed&&s.phase!=='night'&&autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
     if(form.id==='vote')fail('投票未记录，请刷新后重试');
     mail(s.startedSeq,seat,summary+(form.kind==='public'?' · 等待说书人确认公开':' · 选择已记录'));
     return {automatic:false};

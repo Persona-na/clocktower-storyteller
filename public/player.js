@@ -54,15 +54,15 @@
       await refresh();
     };
     const actions=data.actions||[];
-    const required=actions.filter(f=>!['nominate','damsel'].includes(f.id));
+    const required=actions.filter(f=>!['nominate','damsel','artist_question'].includes(f.id));
     const next=new Set(required.map(f=>f.scope));
     const fresh=required.some(f=>!previousRequired.has(f.scope));
     const inGame=data.phase==='day'||data.phase==='night';
-    const available=actions.length>0||data.allowQuestion;
-    el('reply').hidden=!data.allowQuestion;
+    const available=actions.length>0;
+    el('artistPending').hidden=!data.artistPending;
     openActions.hidden=!inGame;
     const empty=el('emptyActions');
-    empty.hidden=!!available;
+    empty.hidden=available||!!data.artistPending;
     empty.textContent=data.round===1&&data.card?.name==='秘术师'
       ?'当前没有可提交的行动。第 2 天可以从首夜收到的两个角色中私猜一个场外角色。'
       :'当前没有可提交的行动。';
@@ -158,7 +158,7 @@
     try{
       const data=await roomRequest('/api/player');
       if(data.waiting){notices.reset();if(!sending)showWaiting(data);delay=2000;game=undefined;if(manual)status('已刷新');return;}
-      if(game!==data.game){hideBoard();el('message').value='';game=data.game;}
+      if(game!==data.game){hideBoard();game=data.game;}
       chat.update(data);drawTable(data);el('waiting').hidden=true;
       el('heading').textContent=data.seat+' 号座位';
       el('identity').textContent=data.card?.name||'等待说书人分发身份';
@@ -194,11 +194,6 @@
     }finally{loading=false;refreshButton.disabled=false;if(delay)timer=setTimeout(refresh,delay);}
 
   }
-  el('reply').onsubmit=async e=>{
-    e.preventDefault();const btn=e.submitter;btn.disabled=true;
-    try{await roomRequest('/api/player',{action:'message',game,text:el('message').value});el('message').value='';status('已发送');}
-    catch(err){status(err.message);}finally{btn.disabled=false;}
-  };
   window.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   refresh();

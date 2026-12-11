@@ -614,6 +614,14 @@ function damselGuessForm(state,player){
    kind:'public',min:1,max:1,targets:state.players.map(p=>p.seat),roles:[]};
 }
 
+function artistQuestionForm(state,p){
+ const known=p.role==='artist'||(['drunk','marionette'].includes(p.role)&&p.shown==='artist')||
+   (['philosopher','arcanist'].includes(p.role)&&p.gained==='artist');
+ if(state.phase!=='day'||!p.alive||!known||abilityUsed(p,'artist'))return null;
+ return {id:'artist_question',kind:'private',label:'艺术家 · 私下提问',question:true,seat:p.seat,
+   scope:[state.startedSeq,state.round,'day',p.seat,'artist_question',''].join('/'),
+   min:0,max:0,targets:[],roles:[]};
+}
 function arcanistGuessForm(state,p){
  if(state.script!=='sword'||state.phase!=='day'||state.round!==2||!p.alive||
     !hasAbility(p,'arcanist')||p.arcGuessed||!Array.isArray(p.arcPair)||p.arcPair.length!==2||

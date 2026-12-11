@@ -56,7 +56,7 @@ assert.throws(()=>actions.consume(nightState,[{...chosenNight,payload:{...chosen
 actions.consume(nightState,[chosenNight,resolved,nightReceipt],request.id);
 
 // A private daytime instruction can never take the automatic settlement path.
-const directed={...form,scope:'directed/1',id:'artist_question',kind:'private',directed:true};
+const directed={...form,scope:'directed/1',id:'potion_reroll',kind:'private',directed:true};
 const manual=playerActions(db,()=>{throw Error('unexpected automatic resolution');});
 db.prepare("UPDATE games SET state=? WHERE id='local'").run(JSON.stringify(state));
 publish([directed]);
@@ -64,7 +64,7 @@ assert.throws(()=>manual.submit(state,2,{...submit,scope:directed.scope}));
 manual.submit(state,1,{...submit,scope:directed.scope});
 const declaration=manual.pending(state)[0];
 manual.consume(state,[
-  {type:'day_claim_confirmed',payload:{actor:'a',action:'artist_question'}},
+  {type:'day_claim_confirmed',payload:{actor:'a',action:'potion_reroll'}},
   {type:'player_action_confirmed',payload:{request:declaration.id,seat:1,scope:directed.scope}}
 ],declaration.id);
 assert.equal(manual.pending(state).length,0);
@@ -95,3 +95,19 @@ actions.submit(arcState,1,arcSubmission);
 assert.throws(()=>actions.submit(arcState,1,{...arcSubmission,answer:{...arcSubmission.answer,roles:['hero']}}));
 arcState.players[0].arcGuessed=true;assert.equal(arcForms().length,0);
 arcState.players[0].arcGuessed=false;arcState.round=1;assert.equal(arcForms().length,0);
+
+const artistState={...state,startedSeq:9,script:'sv',round:2,currentVote:{target:'h',debating:true,votes:[]},
+ players:[{role:'artist',seat:1,alive:true},{role:'philosopher',gained:'artist',seat:2,alive:true},{role:'witch',seat:3,alive:true}]};
+const question=manual.menus(artistState).find(f=>f.id==='artist_question'&&f.seat===1);
+assert(question?.question);
+const ask={game:9,scope:question.scope,answer:{targets:[],roles:[],pass:false,question:'3号是恶魔吗？'}};
+assert.throws(()=>manual.submit(artistState,3,ask));
+manual.submit(artistState,1,ask);
+assert.equal(manual.pending(artistState).length,1);
+assert.throws(()=>manual.submit(artistState,1,{...ask,answer:{...ask.answer,question:'另一个问题'}}));
+manual.reject(artistState,manual.pending(artistState)[0].id,'请澄清');
+manual.submit(artistState,1,ask);
+assert.equal(manual.pending(artistState).length,1);
+artistState.players[0].used=true;
+assert(!manual.menus(artistState).some(f=>f.seat===1&&f.id==='artist_question'));
+assert(!manual.menus({...artistState,phase:'night'}).some(f=>f.id==='artist_question'));

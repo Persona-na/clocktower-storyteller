@@ -66,7 +66,7 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
         section.append(buttons);
         continue;
       }
-      const ok=document.createElement('button');ok.textContent=form.id==='arcanist'?'提交私下猜测':form.kind==='public'?'申报公开行动':'提交选择';ok.onclick=()=>send(false);section.append(ok);
+      const ok=document.createElement('button');ok.textContent=form.id==='artist_question'?'私下提交问题':form.id==='arcanist'?'提交私下猜测':form.kind==='public'?'申报公开行动':'提交选择';ok.onclick=()=>send(false);section.append(ok);
       if(form.optional){const skip=document.createElement('button');skip.textContent='本夜放弃';skip.onclick=()=>send(true);section.append(skip);}
     }
     sections=nextSections;box.replaceChildren(...sections.values());
