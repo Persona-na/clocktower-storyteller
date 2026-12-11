@@ -144,10 +144,21 @@ async function test(){
     assert.equal((await req('/api/player',joined)).status,403);
     const history=await(await req('/api/account/history',b)).json();
     assert.equal(history.length,2);assert(history.every(row=>row.seat===2&&row.result==='未判胜负'));
-    const second=require('./accounts').accountStore(feedbackDatabase());
+
     function feedbackDatabase(){return new (require('node:sqlite').DatabaseSync)(join(dir,'db'));}
-    await second.create('第二主持','主持人密码示例二号','host');
+    const issue='/api/account/host-invites',activate='/api/account/activate';
+    assert.equal((await req(issue,b,{})).status,403);
+    const firstCode=(await(await req(issue,admin,{})).json()).code;
+    const nextCode=(await(await req(issue,admin,{})).json()).code;
+    assert.notEqual(firstCode,nextCode);
+    assert.equal((await req(activate,'',{access:firstCode,...credentials})).status,409);
+    const claim=(access,nickname)=>req(activate,'',{access,nickname,password:'主持人密码示例二号'});
+    assert.equal((await claim(firstCode,'第二主持')).status,200);
+    assert.equal((await claim(firstCode,'重复使用')).status,403);
+    const race=await Promise.all([claim(nextCode,'第三主持'),claim(nextCode,'第四主持')]);
+    assert.deepEqual(race.map(r=>r.status).sort(),[200,403]);
     const host2=session(await req('/api/account/login','',{nickname:'第二主持',password:'主持人密码示例二号'}));
+    assert.equal((await req(issue,host2,{})).status,403);
     const secondRoom=await(await lobby(host2)).json();
     const oldToken='legacy-seat-cookie',legacy=crypto.createHash('sha256').update(oldToken).digest('hex');
     const migration=feedbackDatabase();
