@@ -53,7 +53,7 @@ if(document.documentElement.classList.contains('cloud-host')){
         if(isAsylum()&&offer('bard')&&(catalog||p.bardDay!==S.round))add('bard','游歌者公开选择',0,live.length,{targets:live});
         if(isAsylum()&&(catalog||R[identity]?.[1]==='d'))add('snowman_guess','公开猜测雪人',1,1);
         if(isAsylum()&&offer('paperboy')&&(catalog||(p.news?.round===S.round&&!p.news.public)))add('paperboy','公开宣读已收到的新闻',0,0);
-        if(isV5()&&offer('psychopath')&&!nominationsOpen()&&(catalog||p.v5Psychopath!==S.round))add('psychopath','精神病患者公开选择',1,1);
+        if((isV5()||scriptId()==='oasis')&&offer('psychopath')&&!nominationsOpen()&&(catalog||p.v5Psychopath!==S.round))add('psychopath','精神病患者公开选择',1,1);
         if(scriptId()==='sword'&&offer('elementalist')&&live.length<=5&&(catalog||!abilityUsed(p,'elementalist')))add('elementalist','元素使公开处决',1,1);
         if(scriptId()==='sword'&&offer('arcanist')&&(catalog||(p.arcPair&&!p.arcGuessed))&&S.round===2)
           add('arcanist','猜测不在场角色',0,0,{kind:'private',roles:p.arcPair?.map(id=>({id,label:R[id][0]}))||pool()});
@@ -85,6 +85,11 @@ if(document.documentElement.classList.contains('cloud-host')){
       }
       if(!night || night.p?.id!==p.id)continue;
       const r=night.r;
+      if(scriptId()==='oasis'&&['engineer','al_choice','alhadikhia','professor','barber'].includes(r)){
+        const n=oasisTargets(r);
+        add('night',oasisName(r)+' · 今夜选择',n,n,{kind:'night',roles:oasisChoices(night),optional:r!=='al_choice',targets:r==='professor'?S.players.filter(q=>!q.alive&&q.diedNight!==S.round).map(q=>q.seat):all});
+        continue;
+      }
       const apparent=['v5_lunatic_pick','lunatic_attack'].includes(r)?identity:r==='v5_host_setup'?'lleech':r;
       const inherited=hasAbility(p,r)||p.simulatedGained===r;
       if(!known(apparent)&&!inherited)continue;
@@ -209,7 +214,7 @@ if(document.documentElement.classList.contains('cloud-host')){
         else if(id==='snowman_guess')act(()=>asylumSnowGuess(p,q));
         else if(id==='klutz')act(()=>resolveKlutz(S.pending.find(x=>x.kind==='klutz'&&x.player===p.id),q));
         else if(['goblin','psychopath','damsel'].includes(id)){
-          act(()=>resolveV5Declaration(id,p,q));
+          act(()=>scriptId()==='oasis'?oasisDeclaration(id,p,q):resolveV5Declaration(id,p,q));
         }else if(id==='elementalist')act(()=>swordElementalist(p,q));
         else if(id==='arcanist')act(()=>swordArcGuess(p,roles[0]));
         else if(id.startsWith('potion_'))act(()=>{

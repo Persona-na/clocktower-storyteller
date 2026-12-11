@@ -10,6 +10,7 @@ function demonBluffs(script,players,rng=Math.random){
 function setupCounts(n,demon,baron=false,script='tb'){const counts=[...COUNTS[n]];const delta=baron?Math.min(2,Math.max(0,(SCRIPTS[script]?.roles.filter(r=>R[r][1]==='o').length||4)-counts[1])):demon==='fanggu'?1:demon==='vigormortis'&&counts[1]>0?-1:0;counts[0]-=delta;counts[1]+=delta;return counts}
 function randomSetup(n,rng=Math.random,script='tb'){
  if(setupRangeError(n,script))throw Error(setupRangeError(n,script));
+ if(script==="oasis")return oasisSetup(n,rng);
  if(script==="sword")return swordSetup(n,rng);
  if(isV5(script))return v5RandomSetup(n,rng);
  if(isAsylum(script))return asylumRandomSetup(n,rng);
@@ -22,6 +23,7 @@ function setupError(players,script='tb'){
  if(setupRangeError(players.length,script))return setupRangeError(players.length,script);
  if(players.some(p=>!SCRIPTS[script].roles.includes(p.role)))return '角色不属于所选剧本';
  if(new Set(players.map(p=>p.role)).size!==players.length)return '真实角色不可重复';
+ if(script==="oasis")return oasisSetupError(players);
  if(script==="sword")return swordError(players);
  if(isV5(script))return v5SetupError(players);
  if(isAsylum(script))return asylumSetupError(players);

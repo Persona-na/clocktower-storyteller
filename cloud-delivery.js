@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const catalog = vm.createContext({});
-for (const file of ['catalog.js','sword-rules.js']) {
+for (const file of ['catalog.js','sword-rules.js','oasis.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'public',file),'utf8'),catalog);
 }
 const {scripts,roles,portrait,damselGuessForm,playerBallot} = vm.runInContext(
@@ -12,6 +12,7 @@ const {scripts,roles,portrait,damselGuessForm,playerBallot} = vm.runInContext(
 const boardTexts=require('./player-board-text.json');
 const asylumBoard=new Map(require('./fixtures/asylum-v1.1.1.json').map(row=>[row.name,row]));
 function boardText(script,role){
+  if(script==='oasis'&&scripts.oasis.playerRules[role])return {name:roles[role][0],rule:scripts.oasis.playerRules[role].text};
   if(script==='asylum'){
     const row=asylumBoard.get(role==='hermit'?'隐士':roles[role]?.[0]);
     if(row?.ability)return {name:row.name,rule:row.ability};

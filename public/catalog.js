@@ -427,7 +427,7 @@ function isExpandedScript(id=scriptId()){return !!SCRIPTS[id]?.expanded}
 function setupRangeError(n,id){const s=SCRIPTS[id];return !s||!Number.isInteger(n)||n<s.min||n>s.max?`请选择${s?.name||'有效剧本'}支持的人数（${s?s.min===s.max?s.min:s.min+'—'+s.max:'6—15'}人，不含说书人）`:''}
 function apparentAbility(p,r){return hasAbility(p,r)||(['drunk','marionette'].includes(p.role)&&p.shown===r)||(p.role==='cannibal'&&p.gained==='drunk'&&p.cannibalShown===r)}
 const V5_PORTRAITS=new Set(["sailor","alchemist","cannibal","lunatic","politician","devilsadvocate","psychopath","goblin","huntsman","tealady","poppygrower","damsel","fearmonger","lleech"]);
-function portraitForRole(r,script=''){if(script==='sword'&&SCRIPTS.sword?.roles.includes(r))return `portraits/sword-anime/${r}.png`;if(['general','goon'].includes(r)||script==='hengxing'&&SCRIPTS.hengxing.roles.includes(r))return `portraits/hengxing-square/${r}.png`;if(Object.hasOwn(V5_NEW_ROLES,r))return asylumRoleToken(r,'V5.0.0');if(ASYLUM_NEW_ROLES.includes(r))return asylumRoleToken(r);return ['chambermaid','noble','cannibal','marionette'].includes(r)?`portraits/expanded-v1/${r}.png`:`portraits/${TB_ROLES.includes(r)?'reviewed-v1':'sv-reviewed-v1'}/${r}.png`}
+function portraitForRole(r,script=''){if(script==='oasis'&&SCRIPTS.oasis.roles.includes(r))return 'oasis-icons/'+r+'.webp';if(script==='sword'&&SCRIPTS.sword?.roles.includes(r))return `portraits/sword-anime/${r}.png`;if(['general','goon'].includes(r)||script==='hengxing'&&SCRIPTS.hengxing.roles.includes(r))return `portraits/hengxing-square/${r}.png`;if(Object.hasOwn(V5_NEW_ROLES,r))return asylumRoleToken(r,'V5.0.0');if(ASYLUM_NEW_ROLES.includes(r))return asylumRoleToken(r);return ['chambermaid','noble','cannibal','marionette'].includes(r)?`portraits/expanded-v1/${r}.png`:`portraits/${TB_ROLES.includes(r)?'reviewed-v1':'sv-reviewed-v1'}/${r}.png`}
 
 // Pinned author script: 飞越疯人院Ⅱ v1.1.1, published 2025-09-12.
 const ASYLUM_NEW_ROLES=["pixie", "paperboy", "bard", "balloonist", "exorcist", "innkeeper", "martyra", "magician", "lunatic", "snowman", "hermit", "doll", "mastermind", "xaan", "pukka"];
@@ -597,7 +597,7 @@ SCRIPTS.hengxing.boardGuide=[
 ];
 
 function damselGuessForm(state,player){
- if(state.script!=='hengxing'||!['day','night'].includes(state.phase)||state.v5DamselSpent||
+ if(!['hengxing','oasis'].includes(state.script)||!['day','night'].includes(state.phase)||state.v5DamselSpent||
     state.v5Outcome||R[player.role]?.[1]!=='m')return null;
  return {id:'damsel',label:'公开猜测落难少女',seat:player.seat,scope:[state.startedSeq,player.seat,'damsel'].join('/'),
    kind:'public',min:1,max:1,targets:state.players.map(p=>p.seat),roles:[]};

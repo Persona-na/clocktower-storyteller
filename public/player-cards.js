@@ -1,5 +1,5 @@
 
-const CARD_SCRIPTS=new Set(['tb','sv','ngj','strings','pies','hengxing','sword']);
+const CARD_SCRIPTS=new Set(['tb','sv','ngj','strings','pies','hengxing','sword','oasis']);
 async function copyCardPNG(blobPromise){
  if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('请使用「保存 PNG」后发送图片');
  await navigator.clipboard.write([new ClipboardItem({'image/png':blobPromise})]);
