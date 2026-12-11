@@ -84,5 +84,5 @@
 #accountTabs button{flex:1;min-height:44px;background:transparent;color:#ded7c6;border:1px solid transparent}
 #accountTabs [aria-current]{border-color:#beaa7d;color:#fff1c9}
 .profile-view main>section:not(#profile),.profile-view main>header,.profile-view #status{display:none}
-#authForm{max-width:26rem;margin:auto}#authForm label{display:grid;margin-bottom:1rem;gap:.4rem}
+#authForm{max-width:26rem;margin:auto}#authForm label:not([hidden]){display:grid;margin-bottom:1rem;gap:.4rem}
 #gameHistory{padding-inline-start:1.2rem}#gameHistory li{padding:.4rem}
