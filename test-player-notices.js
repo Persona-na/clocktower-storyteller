@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),{DatabaseSync}=require('node:sqlite');
+const {initDelivery}=require('./cloud-delivery'),{playerNotices}=require('./player-notices');
+const db=new DatabaseSync(':memory:');
+db.exec('CREATE TABLE mail_cloud(id INTEGER PRIMARY KEY,game,seat,sender,content)');
+const deliver=initDelivery(db),alerts=playerNotices(db);
+const state={startedSeq:1,players:[{id:'a',seat:1,alive:true},{id:'b',seat:2,alive:false}]};
+let seq=0;
+const ev=(type,payload={},phase='night')=>({type,seq:++seq,payload,phase});
+deliver(state,[ev('game_started'),ev('effect_created',{target:'a',kind:'poison'}),ev('player_died',{player:'b'})]);
+assert.deepEqual(alerts.list(1,2).map(n=>n.kind),['identity']);
+deliver(state,[ev('information_delivered',{recipient:'a',content:'2号',reason:'secret'}),ev('quest_assigned',{player:'a',quest:'death-return'})]);
+const group=alerts.list(1,1).at(-1);assert.equal(group.body.items.length,2);assert(!JSON.stringify(group).includes('secret'));
+deliver(state,[ev('phase_changed',{to:'day',deaths:['b']}),ev('nomination_started',{target:'a'},'day'),ev('vote_recorded',{},'day')]);
+assert.deepEqual(alerts.list(1,2).map(n=>n.kind),['identity','banner']);
+assert.equal(alerts.list(1,1).at(-1).body.text,'你被提名了，请准备辩护。');
+deliver(state,[ev('action_undone',{from:7,to:7},'day')]);
+assert.equal(alerts.list(1,1).at(-1).id,group.id);
+console.log('PASS player notices: private grouping, hidden effects and night deaths, dawn, nomination and undo');

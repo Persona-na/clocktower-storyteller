@@ -5,6 +5,7 @@ function playerActions(db,autoResolve){
     CREATE TABLE IF NOT EXISTS player_prompt_cloud(id INTEGER PRIMARY KEY,game INTEGER,seat INTEGER,round INTEGER,phase TEXT,label TEXT,options TEXT,answered INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS action_request_cloud(id INTEGER PRIMARY KEY,game INTEGER,seat INTEGER,scope TEXT,form TEXT,answer TEXT,summary TEXT,status TEXT);
     CREATE INDEX IF NOT EXISTS action_request_pending ON action_request_cloud(game,status,seat);`);
+  const notices=require('./player-notices').playerNotices(db);
   const fail=msg=>{throw Object.assign(Error(msg),{status:409});};
   const mail=(game,seat,text)=>db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(game,seat,'行动记录',text);
   function menus(s){
@@ -81,10 +82,13 @@ function playerActions(db,autoResolve){
     db.exec('BEGIN IMMEDIATE');
     try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}
   }
-  function reject(s,id){
+  function reject(s,id,reason){
     const r=pending(s).find(r=>r.id===id);if(!r)fail('申报已处理');
     db.prepare("UPDATE action_request_cloud SET status='rejected' WHERE id=?").run(id);
-    mail(s.startedSeq,r.seat,r.summary+' · 已退回，可在允许时重新提交');
+    if(reason!=null&&(typeof reason!=='string'||reason.length>300))fail('原因最多 300 字');
+    const text=reason?.trim()||'说书人退回了这次选择，请重新提交。';
+    notices.add(s.startedSeq,r.seat,'retry',{scope:r.scope,text});
+    mail(s.startedSeq,r.seat,r.summary+' · '+text);
   }
   function publicEvent(e){
     const p=e.payload||{};
@@ -167,6 +171,6 @@ function playerActions(db,autoResolve){
     db.prepare('UPDATE player_prompt_cloud SET answered=1 WHERE id=?').run(Number(f.scope));
     db.prepare('INSERT INTO mail_cloud(game,seat,sender,content) VALUES(?,?,?,?)').run(s.startedSeq,seat,'玩家',f.label+' · '+choice.label);
   }
-  return {menus,pending,consume,prompts,ask:(s,n,b)=>transact(()=>ask(s,n,b)),answer:(s,n,b)=>transact(()=>answer(s,n,b)),publish:(s,b)=>transact(()=>publish(s,b)),submit:(s,n,b)=>transact(()=>submit(s,n,b)),reject:(s,id)=>transact(()=>reject(s,id))};
+  return {menus,pending,consume,prompts,ask:(s,n,b)=>transact(()=>ask(s,n,b)),answer:(s,n,b)=>transact(()=>answer(s,n,b)),publish:(s,b)=>transact(()=>publish(s,b)),submit:(s,n,b)=>transact(()=>submit(s,n,b)),reject:(s,id,reason)=>transact(()=>reject(s,id,reason))};
 }
 module.exports={playerActions};

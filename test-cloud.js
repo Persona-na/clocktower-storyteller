@@ -103,6 +103,18 @@ async function test(){
     assert.equal(view.seat,1);assert.equal(view.card.name,'厨师');assert.equal(view.messages.length,3);
     assert.doesNotMatch(JSON.stringify(view),/SECRET_REASON|normalResult/);
     assert.equal((await (await req('/api/player',b)).json()).messages.length,0);
+    assert.deepEqual(view.notices.map(n=>n.kind),['private','letter']);
+    const important=view.notices[0].id;
+    await req('/api/player',b,{action:'notice-read',game:1,id:important});
+    assert.equal((await(await req('/api/player',a)).json()).notices[0].id,important);
+    await req('/api/player',a,{action:'notice-read',game:1,id:important});
+    assert.deepEqual((await(await req('/api/player',a)).json()).notices.map(n=>n.kind),['letter']);
+    await req('/api/room',admin,{game:1,seat:1,action:'message',text:'请核对更正信息',confirmRead:true});
+    const notice=(await(await req('/api/player',a)).json()).notices.at(-1);
+    assert.equal(notice.kind,'private');
+    assert.equal((await(await req('/api/room?seat=1',admin)).json()).messages.at(-1).confirmed,false);
+    await req('/api/player',a,{game:1,action:'notice-read',id:notice.id});
+    assert.equal((await(await req('/api/room?seat=1',admin)).json()).messages.at(-1).confirmed,true);
     const gift={seq:3,type:'potion_granted',payload:{player:'a',potion:'revive'}};
     const announcement={seq:4,type:'public_announcement',payload:{text:'天亮了。'}};
     assert.equal((await req('/api/game',admin,{state,expectedRevision:2,events:[gift,announcement]})).status,200);

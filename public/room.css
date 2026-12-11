@@ -86,3 +86,9 @@
 .profile-view main>section:not(#profile),.profile-view main>header,.profile-view #status{display:none}
 #authForm{max-width:26rem;margin:auto}#authForm label:not([hidden]){display:grid;margin-bottom:1rem;gap:.4rem}
 #gameHistory{padding-inline-start:1.2rem}#gameHistory li{padding:.4rem}
+#noticeBar:not([hidden]){position:sticky;top:4px;z-index:3;display:grid;gap:.4rem;padding:.5rem;background:#292b36}
+#noticeBar button{border-color:#ad935d;color:#f3e3c4}
+#noticeDialog{width:min(420px,92vw);max-height:80dvh;overflow:auto;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:12px}
+#noticeDialog::backdrop{background:rgba(0,0,0,.84)}
+#noticeBody img{display:block;width:auto;max-width:100%;max-height:40dvh;object-fit:contain;margin:auto}
+#noticeBody p{white-space:pre-wrap}#retryReason{color:var(--gold)}
