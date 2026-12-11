@@ -57,13 +57,19 @@
     const required=actions.filter(f=>!['nominate','damsel'].includes(f.id));
     const next=new Set(required.map(f=>f.scope));
     const fresh=required.some(f=>!previousRequired.has(f.scope));
+    const inGame=data.phase==='day'||data.phase==='night';
     const available=actions.length>0||data.allowQuestion;
     el('reply').hidden=!data.allowQuestion;
-    openActions.hidden=!available;
+    openActions.hidden=!inGame;
+    const empty=el('emptyActions');
+    empty.hidden=!!available;
+    empty.textContent=data.round===1&&data.card?.name==='秘术师'
+      ?'当前没有可提交的行动。第 2 天可以从首夜收到的两个角色中私猜一个场外角色。'
+      :'当前没有可提交的行动。';
     const ordered=[...required.filter(f=>f.id==='vote'),...required.filter(f=>f.id!=='vote'),
       ...actions.filter(f=>!next.has(f.scope))];
     drawActions(ordered,data.game);
-    if(!available||(previousRequired.size&&!next.size)||(submittedScope&&!required.some(f=>f.scope!==submittedScope))){
+    if(!inGame||(previousRequired.size&&!next.size)||(submittedScope&&!required.some(f=>f.scope!==submittedScope))){
       if(actionDialog.open)actionDialog.close();
     }else if(fresh&&!document.hidden&&!document.body.classList.contains('profile-view')&&!document.querySelector('dialog[open]'))actionDialog.showModal();
     if(actionDialog.open||!fresh)previousRequired=next;
