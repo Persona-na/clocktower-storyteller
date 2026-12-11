@@ -3,6 +3,7 @@
   const status=message=>{el('status').textContent=message;};
   const account=await accountEntry(el,status);
   if(!account)return;
+  const chat=gameChatView(el);
   const notices=playerNoticeView(el);
   const refreshButton=el('refreshPlayer');refreshButton.hidden=false;
   const invite=location.hash.slice(1);
@@ -101,6 +102,7 @@
   openBoard.onclick=()=>dialog.showModal();
   el('closeBoard').onclick=()=>dialog.close();
   function hideBoard(){
+    chat.update(null);
     if(dialog.open)dialog.close();
     updateActions({});
     openBoard.hidden=true;el('nightTurn').hidden=true;el('tableFeed').hidden=true;lastPublic=undefined;
@@ -151,7 +153,7 @@
       const data=await roomRequest('/api/player');
       if(data.waiting){notices.reset();if(!sending)showWaiting(data);delay=2000;game=undefined;if(manual)status('已刷新');return;}
       if(game!==data.game){hideBoard();el('message').value='';game=data.game;}
-      drawTable(data);el('waiting').hidden=true;
+      chat.update(data);drawTable(data);el('waiting').hidden=true;
       el('heading').textContent=data.seat+' 号座位';
       el('identity').textContent=data.card?.name||'等待说书人分发身份';
       el('rule').textContent=data.card?.rule||'';
