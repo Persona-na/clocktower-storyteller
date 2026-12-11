@@ -146,10 +146,25 @@ async function test(){
     assert.equal(history.length,2);assert(history.every(row=>row.seat===2&&row.result==='未判胜负'));
 
     function feedbackDatabase(){return new (require('node:sqlite').DatabaseSync)(join(dir,'db'));}
-    const issue='/api/account/host-invites',activate='/api/account/activate';
+    const manage=session(await req('/api/admin/login','',credentials));
+    assert.equal((await req('/api/admin/users',admin)).status,403);
+    assert.equal((await req('/api/game',manage)).status,403);
+    assert.equal((await req('/api/admin/users',b)).status,403);
+    assert.equal((await req('/api/account/host-invites',admin,{})).status,403);
+    const list=await(await req('/api/admin/users',manage)).json();
+    assert(list.every(u=>!u.verifier&&!u.room));
+    const owner=list.find(u=>u.superadmin);assert.equal((await req('/api/admin/status',manage,{uid:owner.uid,disabled:true})).status,409);
+    const spare=list.find(u=>u.nickname==='玩家5');
+    assert.equal((await req('/api/admin/nickname',manage,{uid:spare.uid,nickname:'新昵称五'})).status,200);
+    assert.equal((await req('/api/admin/status',manage,{uid:spare.uid,disabled:true})).status,200);
+    assert.equal(await(await req('/api/account/me',clients[5])).json(),null);
+    assert.equal((await req('/api/account/login','',{nickname:spare.uid,password:'player-password'})).status,403);
+    assert.equal((await req('/api/admin/status',manage,{uid:spare.uid,disabled:false})).status,200);
+    assert.equal((await req('/api/account/login','',{nickname:'新昵称五',password:'player-password'})).status,200);
+    const issue='/api/admin/host-invites',activate='/api/account/activate';
     assert.equal((await req(issue,b,{})).status,403);
-    const firstCode=(await(await req(issue,admin,{})).json()).code;
-    const nextCode=(await(await req(issue,admin,{})).json()).code;
+    const firstCode=(await(await req(issue,manage,{})).json()).code;
+    const nextCode=(await(await req(issue,manage,{})).json()).code;
     assert.notEqual(firstCode,nextCode);
     assert.equal((await req(activate,'',{access:firstCode,...credentials})).status,409);
     const claim=(access,nickname)=>req(activate,'',{access,nickname,password:'主持人密码示例二号'});
@@ -159,6 +174,9 @@ async function test(){
     assert.deepEqual(race.map(r=>r.status).sort(),[200,403]);
     const host2=session(await req('/api/account/login','',{nickname:'第二主持',password:'主持人密码示例二号'}));
     assert.equal((await req(issue,host2,{})).status,403);
+    assert.equal((await req('/api/admin/login','',{nickname:'第二主持',password:'主持人密码示例二号'})).status,403);
+    await req('/api/admin/logout',manage,{});
+    assert.equal((await req('/api/admin/users',manage)).status,403);
     const secondRoom=await(await lobby(host2)).json();
     const oldToken='legacy-seat-cookie',legacy=crypto.createHash('sha256').update(oldToken).digest('hex');
     const migration=feedbackDatabase();

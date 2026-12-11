@@ -176,5 +176,7 @@
     try{await roomRequest('/api/player',{action:'message',game,text:el('message').value});el('message').value='';status('已发送');}
     catch(err){status(err.message);}finally{btn.disabled=false;}
   };
+  window.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   refresh();
 })();
