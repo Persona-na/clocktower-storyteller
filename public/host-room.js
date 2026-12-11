@@ -6,13 +6,13 @@ if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tut
   const button=document.createElement('button');button.textContent='玩家通信';document.querySelector('header').append(button);
   const rejoin=document.createElement('dialog');
   rejoin.id='playerRejoin';rejoin.className='room-panel';rejoin.setAttribute('aria-labelledby','rejoinTitle');
-  rejoin.innerHTML='<h2 id="rejoinTitle">玩家回座</h2><p>请用入座时的浏览器打开链接或扫码，自动回到自己的座位。</p><div data-code></div><input readonly aria-label="玩家回座链接"><button data-copy>复制回座链接</button><button data-close>关闭</button><p role="status"></p>';
+  rejoin.innerHTML='<h2 id="rejoinTitle">玩家回座</h2><p>玩家登录自己的账号后打开链接或扫码，即可回到本桌。</p><div data-code></div><input readonly aria-label="玩家回座链接"><button data-copy>复制回座链接</button><button data-close>关闭</button><p role="status"></p>';
   document.body.append(rejoin);
   const opener=document.createElement('button');opener.textContent='玩家回座';button.before(opener);
   const link=rejoin.querySelector('input'),feedback=rejoin.querySelector('[role=status]');
-  opener.onclick=()=>{
+  opener.onclick=async()=>{
     if(!S?.players?.length)return toast('请先创建对局');
-    link.value=new URL('/player',location.origin).href;
+    try{const {invite}=await roomRequest('/api/room-invite');link.value=new URL('/player'+(invite?'#room='+invite:''),location.origin).href;}catch(e){return toast(e.message);}
     const qr=qrcode(0,'M');qr.addData(link.value);qr.make();
     rejoin.querySelector('[data-code]').innerHTML=qr.createSvgTag({cellSize:8,scalable:true,title:'玩家回座二维码'});
     feedback.textContent='';rejoin.showModal();
@@ -72,4 +72,10 @@ if(location.pathname==='/host' && !new URLSearchParams(location.search).has('tut
     try{await send('message',{text:draft.value});draft.value='';await refresh();notice.textContent='已发送';}
     catch(err){notice.textContent=err.message;}finally{b.disabled=false;}
   };
+}
+
+if(document.documentElement.classList.contains('cloud-host')){
+ const signout=document.createElement('button');
+ signout.textContent='退出账号';signout.onclick=async()=>{await roomRequest('/api/account/logout',{});location.replace('/host');};
+ (document.querySelector('#lobby .lobby-actions')||document.querySelector('header')).append(signout);
 }

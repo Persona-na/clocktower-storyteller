@@ -1,5 +1,4 @@
 const {publicSeats,openingCard,publicBoard,publicBoardGuide,publicEvents}=require('./cloud-delivery');
-const {validateNickname}=require('./lobby');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,7 +9,6 @@ const reject = (status, message) => { throw Object.assign(new Error(message), {s
 
 function cloudGateway(db, secret, lobby, actions) {
   if (secret.length < 32) throw Error('云端管理密钥过短');
-  const adminSession = crypto.createHmac('sha256', secret).update('storyteller-session-v1').digest('hex');
   db.exec(`CREATE TABLE IF NOT EXISTS seats_cloud (
     game INTEGER, seat INTEGER, invite TEXT UNIQUE, session TEXT UNIQUE, card TEXT,
     PRIMARY KEY(game,seat));
@@ -31,9 +29,7 @@ function cloudGateway(db, secret, lobby, actions) {
     const post = req.method === 'POST';
     if (post && req.headers.origin && req.headers.origin !== 'https://' + req.headers.host)
       reject(403,'请求来源不符');
-    const cookie = Object.fromEntries((req.headers.cookie || '').split(/; */).map(c => c.split('=')));
-    const admin = cookie.ct_admin === adminSession;
-    const setCookie = (name,value) => res.setHeader('Set-Cookie',name+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800');
+    const admin = req.account?.kind==='host';
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('X-Content-Type-Options','nosniff');
     if (route.startsWith('/api/') || ['/', '/host','/player','/index.html'].includes(route)) res.setHeader('Cache-Control','no-store');
@@ -50,19 +46,15 @@ function cloudGateway(db, secret, lobby, actions) {
         if (size>(route==='/api/action-menu'&&admin?500000:24000)) reject(413,'内容太长');
         chunks.push(chunk);
       }
+      req.checkAccount?.();
       return JSON.parse(Buffer.concat(chunks).toString());
     }
-    if (route==='/api/login' && post) {
-      const {access}=await input();
-      const expected=process.env.STORYTELLER_LINK_SHA256 || '';
-      if (!/^[a-f0-9]{64}$/.test(expected) || typeof access!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(access) ||
-          !crypto.timingSafeEqual(Buffer.from(digest(access),'hex'),Buffer.from(expected,'hex')))
-        reject(403,'专属链接无效，请使用你保存的说书人链接');
-      lobby.host();
-      setCookie('ct_admin',adminSession);
-      return json({ok:true});
+    const sessionHash='account:'+req.account?.id;
+    if(['/api/player','/api/feedback'].includes(route)&&req.account?.kind!=='player')reject(403,'请先登录玩家账号');
+    if(route==='/api/room-invite'&&req.method==='GET'){
+      if(!admin)reject(403,'需要说书人登录');
+      return json({invite:lobby.read()?.invite||db.prepare('SELECT invite FROM game_room_cloud WHERE game=?').get(current()?.startedSeq??-1)?.invite||null});
     }
-    const sessionHash=digest(cookie.ct_player||'');
     if(route==='/api/feedback'){
       if(!post)reject(405,'请使用提交按钮');
       const {text}=await input();
@@ -85,23 +77,10 @@ function cloudGateway(db, secret, lobby, actions) {
         return json(lobby.view(lobby.dissolve(body),null,true));
       }
       if(body.action==='open' && admin) return json(lobby.view(lobby.host(true),null,true));
-      if(body.action==='join'){
-        const session=token();
-        if(lobby.join(body.invite,sessionHash,digest(session))) setCookie('ct_player',session);
-        return json({ok:true});
-      }
+      if(['join','nickname'].includes(body.action))reject(400,'请使用账号入口');
       return json(lobby.edit(body,sessionHash,admin && body.action!=='ready'));
     }
-    if (route==='/api/join' && post) {
-      const {invite}=await input();
-      const game=current()?.startedSeq;
-      const session=token();
-      const changed=db.prepare('UPDATE seats_cloud SET invite=NULL,session=? WHERE game=? AND invite=?')
-        .run(digest(session),game??-1,digest(String(invite)));
-      if (!changed.changes) reject(403,'邀请已使用或已失效，请联系说书人');
-      setCookie('ct_player',session);
-      return json({ok:true});
-    }
+    if(route==='/api/join')reject(400,'请使用账号入口');
     if(['/api/action-menu','/api/action-queue'].includes(route)){
       if(!admin)reject(403,'需要说书人登录');
       const body=post?await input():null;
@@ -131,7 +110,7 @@ function cloudGateway(db, secret, lobby, actions) {
       const game=state.startedSeq;
       let seat;
       if(route==='/api/player') {
-        const binding=db.prepare('SELECT seat FROM seats_cloud WHERE game=? AND session=?').get(game,digest(cookie.ct_player||''));
+        const binding=db.prepare('SELECT seat FROM seats_cloud WHERE game=? AND session=?').get(game,sessionHash);
         if(body.game!==undefined && body.game!==game)reject(409,'对局已切换，请刷新');
         if(!binding) reject(403,'当前浏览器没有本局的座位记录。请用入座时的浏览器打开，或联系说书人为原座位生成找回链接。');
         seat=binding.seat;
@@ -141,14 +120,11 @@ function cloudGateway(db, secret, lobby, actions) {
       }
       if(!state.players.some(p=>p.seat===seat)) reject(400,'无效座位');
       if(post && route==='/api/player' && body.action==='nickname'){
-        if(body.game!==game)reject(409,'对局已切换，请刷新');
-        const nickname=validateNickname(body.nickname);
-        db.prepare('UPDATE seats_cloud SET nickname=? WHERE game=? AND seat=?').run(nickname,game,seat);
-        return json({nickname});
+        reject(400,'请在我的页面修改昵称');
       }
       if(post && route==='/api/room' && body.action==='invite') {
         const invite=token();
-        db.prepare('INSERT INTO seats_cloud(game,seat,invite) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET invite=excluded.invite,session=NULL').run(game,seat,digest(invite));
+        db.prepare('INSERT INTO seats_cloud(game,seat,invite) VALUES(?,?,?) ON CONFLICT(game,seat) DO UPDATE SET invite=excluded.invite').run(game,seat,digest(invite));
         return json({invite});
       }
       if(post && route==='/api/room' && body.action==='heroArt'){

@@ -13,6 +13,18 @@ function validateNickname(value){
 function singleTable(db) {
   db.exec('CREATE TABLE IF NOT EXISTS lobby_cloud (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS game_room_cloud (game INTEGER PRIMARY KEY, invite TEXT NOT NULL, version INTEGER NOT NULL)');
+  db.exec('CREATE TABLE IF NOT EXISTS account_games(owner INTEGER,game INTEGER,seat INTEGER,script TEXT,result TEXT,PRIMARY KEY(owner,game))');
+  function record(state){
+    for(const m of db.prepare("SELECT seat,session FROM seats_cloud WHERE game=? AND session LIKE 'account:%'").all(state.startedSeq)){
+      db.prepare('INSERT OR IGNORE INTO account_games VALUES(?,?,?,?,NULL)').run(Number(m.session.slice(8)),state.startedSeq,m.seat,state.script);
+    }
+    db.prepare('UPDATE account_games SET result=? WHERE game=?').run(state.phase==='ended'?(state.result?.result||'已结束'):null,state.startedSeq);
+  }
+  function memberChange(session,nickname,replacement=session){
+    const room=read(),idx=room?.members.findIndex(m=>m.session===session)??-1;
+    if(idx>=0){if(replacement===null)room.members.splice(idx,1);else Object.assign(room.members[idx],{session:replacement,nickname});save(room);}
+    db.prepare('UPDATE seats_cloud SET session=?,nickname=? WHERE session=?').run(replacement,nickname,session);
+  }
   function transaction(fn){
     db.exec('BEGIN IMMEDIATE');
     try{const result=fn();db.exec('COMMIT');return result;}
@@ -123,11 +135,11 @@ function singleTable(db) {
             .run('local',event.seq,event.type,JSON.stringify(event),new Date().toISOString());
           db.prepare("UPDATE games SET state=?,revision=? WHERE id='local'").run(JSON.stringify(state),state.revision);
         }
-        releaseSeats(state.startedSeq);
+        record(state);releaseSeats(state.startedSeq);
       }
       const fresh=emptyRoom();save(fresh);return fresh;
     });
   }
-  return {host,read,view,join,edit,start,dissolve};
+  return {host,read,view,join,edit,start,dissolve,memberChange,record,transaction};
 }
 module.exports={singleTable,validateNickname};
