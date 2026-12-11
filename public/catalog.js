@@ -631,7 +631,7 @@ function playerBallot(state){
  if(!voter)return null;
  const target=state.players.find(p=>p.id===vote.target);
  const first=vote.potionFirst&&vote.votes.find(x=>x.player===vote.potionFirst);
- const roles=[{id:'yes',label:'赞成'},{id:'no',label:'不赞成'}];
+ const roles=[{id:'yes',label:'赞成'},{id:'no',label:'反对'}];
  return {id:'vote',kind:'table',seat:voter.seat,scope:[state.startedSeq,state.round,vote.id,voter.seat,'vote'].join('/'),
    label:'对'+target.seat+'号投票',min:0,max:0,targets:[],
    roles:first&&voter.alive?roles.filter(r=>(r.id==='yes')===first.yes):roles};

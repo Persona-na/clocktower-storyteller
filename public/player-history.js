@@ -117,7 +117,7 @@ function buildPlayerHistory(state, playerId) {
     if (e.type === 'vote_recorded' && q.player === playerId) {
       const target = votes.get(q.nomination)?.target;
       const deadVote = positions.get(playerId)?.alive === false && q.yes;
-      add(e, 'action', '提名投票', `${target ? `对${seat(target)}的提名` : '本次提名'}：${q.yes ? '赞成' : '不赞成'}${deadVote ? '\n消耗死亡票' : ''}`);
+      add(e, 'action', '提名投票', `${target ? `对${seat(target)}的提名` : '本次提名'}：${q.yes ? '赞成' : '反对'}${deadVote ? '\n消耗死亡票' : ''}`);
     }
     if (e.type === 'vote_finished' && (q.actor === playerId || q.target === playerId)) {
       add(e, 'state', '提名计票结束', `${seat(q.target)}获得${q.total}票；本次门槛${q.threshold}票。`, '是否成为待处决者还取决于当天其他提名的票数。');

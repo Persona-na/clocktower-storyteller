@@ -11,7 +11,7 @@ for(const script of ['tb','sv']){
  assert.deepEqual(values('pendingVoters().map(p=>p.id)'),['p3','p4','p5','p6','p7','p1']);
  run('recordVote(false);recordVote(true)');
  const ballots=run('hostBallotMarkup()');
- assert.match(ballots,/3号 .*?<b>不赞成<\/b>/);
+ assert.match(ballots,/3号 .*?<b>反对<\/b>/);
  assert.match(ballots,/4号 .*?<b>赞成<\/b>/);
  assert.match(ballots,/5号 .*?<b>正在投票<\/b>/);
  assert.match(ballots,/6号 .*?<b>待投<\/b>/);
