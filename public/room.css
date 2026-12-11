@@ -57,7 +57,7 @@
 #publicSeats li{position:absolute;transform:translate(-50%,-50%);width:3.5em;text-align:center;font-size:12px;line-height:1.2}
 #publicSeats b{display:grid;place-items:center;width:30px;height:30px;margin:auto;border-radius:50%;background:#242a31;color:#f6f2e8;border:1px solid #9d8e79}
 #publicSeats .my-place b{border:2px solid #f1c873;color:#f1c873}
-#publicSeats span:not(:empty){display:block;overflow-wrap:anywhere;border-radius:4px;background:#212529;color:#fff;padding:2px}
+#publicSeats span:not(:empty){display:block;position:relative;left:50%;transform:translateX(-50%);width:max-content;max-width:5em;font-weight:600;overflow-wrap:anywhere;border-radius:4px;background:#212529;color:#fff;padding:2px}
 #rename>div{display:flex;align-items:center;gap:8px}#rename input{margin:4px 0;min-width:0}#rename button{width:auto;flex:none}
 
 #feedbackDialog{width:min(400px,92vw);max-height:85dvh;overflow:auto}
