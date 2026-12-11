@@ -66,7 +66,7 @@ function publicEvents(state) {
     if(type==='public_announcement')text=p.text;
     else if(type==='game_started')text='对局开始。';
     else if(type==='nomination_started')text=seat(p.actor)+'提名了'+seat(p.target)+'。';
-    else if(type==='vote_recorded')text=seat(p.player)+(p.yes?'投了赞成票。':'未投赞成票。');
+    else if(type==='vote_recorded')text=seat(p.player)+(p.yes?'投了赞成票。':'投了反对票。');
     else if(type==='juggle_declared'){
       const guesses=p.guesses.map(g=>seat(g.player)+'是'+roles[g.role][0]);
       text=seat(p.actor)+'公开杂耍猜测：'+(guesses.join('、')||'零组猜测')+'。';

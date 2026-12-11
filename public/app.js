@@ -137,7 +137,7 @@ function boardVoteMarkup(){
  const i=S.players.findIndex(q=>q.id===p.id),angle=i*2*Math.PI/S.players.length,x=Math.sin(angle),y=-Math.cos(angle),horizontal=Math.abs(x)>.55;
  const offset=horizontal?`margin-left:${x>0?-155:155}px`:`margin-top:${y>0?-155:155}px`;
  if(document.documentElement?.classList?.contains('cloud-host'))return '';
- return `<div class="board-vote ${horizontal?'beside':'above-below'}" role="group" aria-label="${p.seat}号投票" style="left:${50+39*x}%;top:${50+39*y}%;${offset}"><strong>${p.seat}号 · 请计票</strong><span>是否赞成处决${esc(name(v.target))}？</span><small>已记 ${v.votes.length}/${voteOrder(v).length} · 赞成 ${v.votes.filter(q=>q.yes).length} · 门槛 ${v.threshold}</small>${!p.alive?'<em>赞成将消耗死亡票</em>':''}<div><button id="boardVoteYes" class="primary">赞成</button><button id="boardVoteNo">不赞成</button></div></div>`;
+ return `<div class="board-vote ${horizontal?'beside':'above-below'}" role="group" aria-label="${p.seat}号投票" style="left:${50+39*x}%;top:${50+39*y}%;${offset}"><strong>${p.seat}号 · 请计票</strong><span>是否赞成处决${esc(name(v.target))}？</span><small>已记 ${v.votes.length}/${voteOrder(v).length} · 赞成 ${v.votes.filter(q=>q.yes).length} · 门槛 ${v.threshold}</small>${!p.alive?'<em>赞成将消耗死亡票</em>':''}<div><button id="boardVoteYes" class="primary">赞成</button><button id="boardVoteNo">反对</button></div></div>`;
 }
 function hostBallotMarkup(){
  const current=S.currentVote;
@@ -147,7 +147,7 @@ function hostBallotMarkup(){
  const voters=current?voteOrder(v):v.votes.map(x=>S.players.find(p=>p.id===x.player)).filter(Boolean);
  const next=current&&voters.find(p=>!recorded.has(p.id));
  const rows=voters.map(p=>{
-   const result=recorded.has(p.id)?(recorded.get(p.id)?'赞成':'不赞成'):(p===next?'正在投票':'待投');
+   const result=recorded.has(p.id)?(recorded.get(p.id)?'赞成':'反对'):(p===next?'正在投票':'待投');
    return `<li><span>${p.seat}号 <span data-seat-nickname="${p.seat}">${esc(tableNickname(p.seat))}</span></span><b>${result}</b></li>`;
  }).join('');
  const title=current?'本次投票':'上次投票';

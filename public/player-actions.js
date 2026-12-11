@@ -58,7 +58,7 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
       }
       if(form.id==='vote'){
         const buttons=document.createElement('div');buttons.className='ballot-buttons';
-        for(const [id,label] of [['yes','赞同'],['no','不赞同']]){
+        for(const [id,label] of [['yes','赞成'],['no','反对']]){
           const button=document.createElement('button');button.type='button';button.textContent=label;
           button.disabled=!form.roles.some(role=>role.id===id);
           button.onclick=()=>send(false,id);buttons.append(button);
