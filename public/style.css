@@ -135,3 +135,6 @@ body{background:radial-gradient(ellipse at 35% 20%,#233039 0,#121922 50%,#0d1119
 .night-timeline li[aria-current]::before{background:var(--gold)}
 .night-timeline small{margin-right:8px;letter-spacing:0}.night-timeline strong{font-size:14px}
 .night-timeline p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:3px 0 0}
+
+.seat-nickname:not(:empty){display:block;max-width:100%;overflow-wrap:anywhere;font-size:13px;line-height:1.25;color:#fff}
+.seat-nickname:empty{display:none}

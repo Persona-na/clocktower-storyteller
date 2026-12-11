@@ -15,3 +15,6 @@
 #tableQR{width:min(380px,88vw);box-sizing:border-box;text-align:center}
 #qrImage svg{width:100%;height:auto;display:block;shape-rendering:crispEdges}
 #tableQR form{margin-top:1rem}
+
+.waiting-nickname{position:absolute;top:100%;margin-top:3px;width:max-content;max-width:6.5em;font-size:clamp(11px,2vw,14px);line-height:1.2;color:#fff;background:#202630;border-radius:4px;padding:1px 3px;overflow-wrap:anywhere;pointer-events:none}
+.waiting-table{margin-bottom:1.7rem}

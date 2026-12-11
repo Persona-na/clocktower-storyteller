@@ -81,6 +81,9 @@ async function test(){
     assert.equal((await req('/api/player',clients[0],{action:'nickname',game:1,seat:1,nickname:'夜鸦'})).status,400);
     assert.equal((await req('/api/account/nickname',clients[0],{nickname:'夜鸦'})).status,200);
     assert.deepEqual((await roster(clients[1])).slice(0,2),[{seat:1,nickname:'玩家1'},{seat:2,nickname:'夜鸦'}]);
+    const hostRoster=await(await lobby(admin)).json();
+    assert.equal(hostRoster.game,1);
+    assert.deepEqual(hostRoster.members.slice(0,2),[{seat:1,nickname:'玩家1'},{seat:2,nickname:'夜鸦'}]);
     const bind=async seat=>{
       const {invite}=await (await req('/api/room',admin,{action:'invite',game:1,seat})).json();
       const cookie=clients[seat===1?1:0];

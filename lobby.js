@@ -62,7 +62,12 @@ function singleTable(db) {
     });
   }
   function view(room,session,admin=false) {
-    if(!room) return {waiting:false};
+    if(!room){
+      if(!admin)return {waiting:false};
+      const game=db.prepare("SELECT json_extract(state,'$.startedSeq') AS id FROM games WHERE id='local'").get()?.id;
+      const members=game==null?[]:db.prepare('SELECT seat,nickname FROM seats_cloud WHERE game=? ORDER BY seat').all(game);
+      return {waiting:false,game,members};
+    }
     const members=room.members.map((m,i)=>({seat:i+1,nickname:m.nickname||'',ready:m.ready}));
     const seat=room.members.findIndex(m=>m.session===session)+1;
     return {waiting:true,version:room.version,members,seat,scripts:eligibleScripts(members.length),...(admin?{invite:room.invite}:{})};

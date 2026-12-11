@@ -14,6 +14,11 @@ if(document.documentElement.classList.contains('cloud-host')) {
       stopDrag();toast('候场状态已更新，请重新拖动');
     }
     if(!next.waiting){
+      tableRoster={game:next.game,names:new Map((next.members||[]).map(m=>[m.seat,m.nickname]))};
+      for(const label of document.querySelectorAll('[data-seat-nickname]')){
+        const nickname=tableNickname(Number(label.dataset.seatNickname));
+        if(label.textContent!==nickname)label.textContent=nickname;
+      }
       if($('tableQR').open)$('tableQR').close();
       if(room && !busy){
         if(!S || S.phase==='ended') {location.reload();return;}
@@ -32,12 +37,13 @@ if(document.documentElement.classList.contains('cloud-host')) {
     $('tableCount').textContent=n?count+' / '+n+' 已准备':'等待玩家入座';
     $('tableHint').textContent=n?'拖动或依次点选两个座位调整顺序。'+(!room.scripts.length?' 当前人数尚无可选剧本。':''):'将同一个房间链接发给所有玩家。';
     $('removeMember').disabled=true;$('enterSetup').disabled=!ready(room);
-    $('waitingSeats').replaceChildren(...room.members.map(({seat,ready})=>{
+    $('waitingSeats').replaceChildren(...room.members.map(({seat,ready,nickname})=>{
       const b=document.createElement('button'),angle=2*Math.PI*(seat-1)/n;
       b.className='waiting-seat';b.dataset.seat=seat;b.dataset.ready=ready;
       b.style.left=(50+44*Math.sin(angle))+'%';b.style.top=(50-44*Math.cos(angle))+'%';
       b.textContent=seat+'号';
-      b.setAttribute('aria-label',seat+'号，'+(ready?'已准备':'未准备'));
+      if(nickname){const label=document.createElement('span');label.className='waiting-nickname';label.textContent=nickname;b.append(label);}
+      b.setAttribute('aria-label',seat+'号 '+(nickname||'')+'，'+(ready?'已准备':'未准备'));
       let suppressClick=false;
       b.onclick=()=>{if(suppressClick){suppressClick=false;return;}if(selectedSeat && selectedSeat!==seat){edit('move',selectedSeat,seat);return;}
         selectedSeat=selectedSeat===seat?null:seat;
