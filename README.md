@@ -90,12 +90,6 @@ Python需要reportlab与pypdf。字体采用macOS系统STHeiti。逐角色来源
 
 玩家打开邀请链接，以昵称和密码注册或登录。昵称支持中文，最多六个字符。密码支持中文，至少八个字符。系统提供永久账号编号，修改昵称后仍可用编号登录。首批开放 50 个玩家名额。手机「我的」展示本人的座位和对局结果。历史从账号绑定座位起记录。
 
-首次升级后，原说书人打开保存的专属链接，设置昵称和密码，接管已有房间。之后从 `/host` 登录。新增说书人由服务器管理员手动分配。每位说书人有一张独立的桌。使用以下命令在 ECS 中创建额外说书人账号（Bash），密码经标准输入传递。
-
-```bash
-read -rsp '新说书人密码：' host_password
-printf '%s' "$host_password" | sudo -u clocktower env GAME_DB_FILE=/var/lib/clocktower/game.sqlite /opt/clocktower/bin/node /opt/clocktower/current/tools/create-host.js '说书人昵称'
-unset host_password
-```
+首位说书人使用原有专属链接激活账号并接管已有房间。之后可以在候场圆桌或对局页点击「说书人邀请码」生成新码，复制激活链接给受邀者。受邀者也可以在 `/host` 选择「使用邀请码激活」，手动输入邀请码并设置昵称和密码。每个码只能成功注册一个账号。生成多个码可以分别发给多人，只有首位说书人能签发新码。说书人账号不占用玩家注册名额。
 
 第一个说书人的对局与账号库位于原 SQLite 文件，其他说书人的对局库使用同目录的 `game.sqlite.host-编号` 文件。备份时对每个数据库执行 SQLite 在线备份。

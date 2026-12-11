@@ -7,18 +7,20 @@ async function accountEntry(el,status){
  el('landing').hidden=true;
  if(!me||(host&&me.kind!=='host')){
    let mode=host?(access?'activate':'login'):'register';
+   el('hostInviteCode').value=access||'';
    const draw=()=>{
      el('login').hidden=false;
      el('authTitle').textContent=(host?'说书人':'玩家')+({register:'注册',login:'登录',activate:'账号激活'}[mode]);
      el('nameLabel').textContent=mode==='login'?'账号编号或昵称':'昵称（最多 6 个字符）';
      el('accountPass').autocomplete=mode==='login'?'current-password':'new-password';
      el('authSubmit').textContent={register:'注册并继续',login:'登录',activate:'激活账号'}[mode];
-     el('switchAuth').hidden=host&&!access;
-     el('switchAuth').textContent=mode==='login'?(host?'首次激活':'注册新账号'):'已有账号，登录';
+     el('hostInviteField').hidden=mode!=='activate';
+     el('hostInviteCode').required=mode==='activate';
+     el('switchAuth').textContent=mode==='login'?(host?'使用邀请码激活':'注册新账号'):'已有账号，登录';
    };
    el('switchAuth').onclick=()=>{mode=mode==='login'?(host?'activate':'register'):'login';draw();};
    el('authForm').onsubmit=async e=>{e.preventDefault();const b=el('authSubmit');b.disabled=true;
-     try{const a=await roomRequest('/api/account/'+mode,{nickname:el('accountName').value,password:el('accountPass').value,...(mode==='activate'?{access}:{})});
+     try{const a=await roomRequest('/api/account/'+mode,{nickname:el('accountName').value,password:el('accountPass').value,...(mode==='activate'?{access:el('hostInviteCode').value.trim()}:{})});
        if(a.kind==='host')location.replace('/host');
        else if(host){status('此入口需要说书人账号');}
        else location.reload();

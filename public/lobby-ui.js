@@ -6,6 +6,22 @@ if(document.documentElement.classList.contains('cloud-host')) {
   const logout=document.createElement('button');logout.textContent='退出账号';
   logout.onclick=async()=>{await roomRequest('/api/account/logout',{});location.replace('/host');};
   panel.querySelector('.lobby-actions').append(logout);
+  roomRequest('/api/account/me').then(account=>{
+    if(!account?.canInviteHosts)return;
+    const dialog=document.createElement('dialog');dialog.className='room-panel';
+    dialog.innerHTML='<h2>说书人邀请码</h2><p>每个码可激活一个说书人账号。</p><button data-issue>生成新码</button><label hidden>邀请码<input readonly></label><button hidden data-copy-invite>复制激活链接</button><button data-close>关闭</button><p role="status"></p>';
+    document.body.append(dialog);
+    const field=dialog.querySelector('input'),issue=dialog.querySelector('[data-issue]'),copy=dialog.querySelector('[data-copy-invite]'),notice=dialog.querySelector('[role=status]');
+    for(const container of [panel.querySelector('.lobby-actions'),document.querySelector('body > header')]){
+      const button=document.createElement('button');button.textContent='说书人邀请码';container.append(button);button.onclick=()=>dialog.showModal();
+    }
+    issue.onclick=async()=>{issue.disabled=true;
+      try{const {code}=await roomRequest('/api/account/host-invites',{});field.value=code;field.parentElement.hidden=copy.hidden=false;notice.textContent='新码已生成';}
+      catch(e){notice.textContent=e.message;}finally{issue.disabled=false;}
+    };
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+'/host#access='+field.value);notice.textContent='激活链接已复制';}catch{field.select();notice.textContent='可复制邀请码，在说书人登录页激活';}};
+    dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  }).catch(e=>console.warn('邀请码入口加载失败',e.message));
   let room,selectedSeat,drag,refreshing=false,generation=0;
   const ready=r=>r.scripts.length && r.members.every(m=>m.ready);
   function display(next) {

@@ -3,6 +3,7 @@ const {accountStore,hash,fail}=require('./accounts');
 const {publicBoardGuide}=require('./cloud-delivery');
 function accountRouter(primary,file,makeTable){
  const store=accountStore(primary.db),tables=new Map(),attempts=new Map();
+ store.seedHostInvite(process.env.STORYTELLER_LINK_SHA256);
  let hashing=0;
  function table(id){
    if(!tables.has(id))tables.set(id,id===store.owners()[0]?.id?primary:makeTable(file+'.host-'+id));
@@ -84,7 +85,7 @@ function accountRouter(primary,file,makeTable){
    const cookie=(v,age)=>res.setHeader('Set-Cookie','ct_session='+v+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age='+age);
    if(!post){
      if(req.method!=='GET')fail(405,'请求方式不支持');
-     if(p==='/api/account/me')return json(store.safe(account));
+     if(p==='/api/account/me')return json(account?.kind==='host'?{...store.safe(account),canInviteHosts:store.canInvite(account)}:store.safe(account));
      if(p==='/api/account/history'&&account?.kind==='player'){
        const rows=hosts().flatMap(t=>t.db.prepare('SELECT game,seat,script,result FROM account_games WHERE owner=? ORDER BY game DESC').all(account.id).map(g=>({...g,script:publicBoardGuide(g.script)?.name||g.script,host:store.safe(store.owners().find(h=>h.id===t.id)).nickname})));
        return json(rows);
@@ -104,8 +105,7 @@ function accountRouter(primary,file,makeTable){
      hashing++;try{
      let a;
      if(p.endsWith('/activate')){
-       if(!process.env.STORYTELLER_LINK_SHA256||hash(String(b.access))!==process.env.STORYTELLER_LINK_SHA256||store.owners().length)fail(403,'说书人激活链接无效或已使用');
-       a=await store.create(b.nickname,b.password,'host',true);
+       a=await store.activate(b.nickname,b.password,b.access);
      }else if(p.endsWith('/register'))a=await store.create(b.nickname,b.password);
      else a=await store.login(b.nickname,b.password);
      attempts.delete(key);adopt(a,cookies.ct_player);
@@ -113,6 +113,10 @@ function accountRouter(primary,file,makeTable){
      }finally{hashing--;}
    }
    if(!account)fail(403,'请先登录');
+   if(p==='/api/account/host-invites'){
+     if(!store.canInvite(account))fail(403,'只有主管理员可以签发说书人邀请码');
+     return json({code:store.mintHostInvite()});
+   }
    if(p==='/api/account/logout'){store.logout(cookies.ct_session);cookie('',0);return json({ok:true});}
    if(account.kind!=='player')fail(403,'需要玩家账号');
    if(p==='/api/account/join'){join(account,b.invite,b.recovery===true);return json({ok:true});}

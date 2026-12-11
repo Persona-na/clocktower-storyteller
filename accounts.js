@@ -16,6 +16,7 @@ async function credential(password){
 }
 function accountStore(db){
  db.exec(`CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT NOT NULL UNIQUE COLLATE NOCASE, kind TEXT NOT NULL CHECK(kind IN ('player','host')), verifier TEXT NOT NULL, room INTEGER);
+ CREATE TABLE IF NOT EXISTS host_invites(digest TEXT PRIMARY KEY, redeemed_by INTEGER UNIQUE REFERENCES accounts(id));
  CREATE TABLE IF NOT EXISTS account_sessions(digest TEXT PRIMARY KEY, owner INTEGER NOT NULL, expires INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS account_sessions_expiry ON account_sessions(expires);
  CREATE TRIGGER IF NOT EXISTS account_limit BEFORE INSERT ON accounts WHEN NEW.kind='player' AND (SELECT count(*) FROM accounts WHERE kind='player')>=50 BEGIN SELECT RAISE(ABORT,'玩家账号首批 50 个名额已满'); END;`);
@@ -27,12 +28,34 @@ function accountStore(db){
   catch(e){if(e.message.includes('UNIQUE'))fail(409,'昵称已被使用');if(e.message.includes('50'))fail(409,'首批 50 个玩家账号已满');throw e;}
  }
  const owners=()=>db.prepare("SELECT * FROM accounts WHERE kind='host' ORDER BY id").all();
- async function create(n,p,kind='player',first=false){
+ function seedHostInvite(digest){
+   if(/^[a-f0-9]{64}$/.test(digest||'')&&!owners().length)
+     db.prepare('INSERT OR IGNORE INTO host_invites(digest) VALUES(?)').run(digest);
+ }
+ function mintHostInvite(){
+   const code=crypto.randomBytes(18).toString('base64url');
+   db.prepare('INSERT INTO host_invites(digest) VALUES(?)').run(hash(code));
+   return code;
+ }
+ const canInvite=a=>a?.kind==='host'&&a.id===owners()[0]?.id;
+ async function activate(n,p,code){
+   const digest=hash(typeof code==='string'?code.trim():'');
+   const available=()=>db.prepare('SELECT 1 FROM host_invites WHERE digest=? AND redeemed_by IS NULL').get(digest);
+   const invalid=()=>fail(403,'邀请码无效或已使用');
+   if(!available())invalid();
+   n=nickname(n);const verifier=await credential(p);
+   db.exec('BEGIN IMMEDIATE');
+   try{
+     if(!available())invalid();
+     const a=insert(n,'host',verifier);
+     db.prepare('UPDATE host_invites SET redeemed_by=? WHERE digest=?').run(a.id,digest);
+     db.exec('COMMIT');return a;
+   }catch(e){db.exec('ROLLBACK');throw e;}
+ }
+ async function create(n,p){
    n=nickname(n);
-   if(kind==='player'&&db.prepare("SELECT count(*) AS n FROM accounts WHERE kind='player'").get().n>=50)fail(409,'首批 50 个玩家账号已满');
-   const v=await credential(p);
-   if(first&&owners().length)fail(409,'首个说书人账号已激活');
-   return insert(n,kind,v);
+   if(db.prepare("SELECT count(*) AS n FROM accounts WHERE kind='player'").get().n>=50)fail(409,'首批 50 个玩家账号已满');
+   return insert(n,'player',await credential(p));
  }
  async function login(n,p){
   if(typeof n!=='string'||typeof p!=='string'||Buffer.byteLength(p)>512)fail(403,'账号或密码有误');
@@ -44,6 +67,6 @@ function accountStore(db){
  }
  function issue(a){const key=crypto.randomBytes(32).toString('base64url');db.prepare('DELETE FROM account_sessions WHERE expires<=?').run(Date.now());db.prepare('INSERT INTO account_sessions VALUES(?,?,?)').run(hash(key),a.id,Date.now()+30*86400000);return key;}
  const session=k=>k&&db.prepare('SELECT a.* FROM accounts a JOIN account_sessions s ON s.owner=a.id WHERE s.digest=? AND s.expires>?').get(hash(k),Date.now());
- return {create,owners,login,safe,issue,session,logout:k=>db.prepare('DELETE FROM account_sessions WHERE digest=?').run(hash(k||'')),bind:(id,room)=>db.prepare('UPDATE accounts SET room=? WHERE id=?').run(room,id),rename:(a,n)=>{n=nickname(n);try{db.prepare('UPDATE accounts SET nickname=? WHERE id=?').run(n,a.id);}catch(e){if(e.message.includes('UNIQUE'))fail(409,'昵称已被使用');throw e;}return n;}};
+ return {activate,mintHostInvite,seedHostInvite,canInvite,create,owners,login,safe,issue,session,logout:k=>db.prepare('DELETE FROM account_sessions WHERE digest=?').run(hash(k||'')),bind:(id,room)=>db.prepare('UPDATE accounts SET room=? WHERE id=?').run(room,id),rename:(a,n)=>{n=nickname(n);try{db.prepare('UPDATE accounts SET nickname=? WHERE id=?').run(n,a.id);}catch(e){if(e.message.includes('UNIQUE'))fail(409,'昵称已被使用');throw e;}return n;}};
 }
 module.exports={accountStore,hash,fail};
