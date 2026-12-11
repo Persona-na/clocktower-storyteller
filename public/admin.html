@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>钟楼 · 超级管理员</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/admin.css"></head><body>
+<header><h1>钟楼 · 系统管理</h1><button id="logout" hidden>退出管理后台</button></header>
+<main>
+<section id="login" hidden><h2>超级管理员登录</h2><form id="auth"><label>昵称或账号编号<input name="nickname" required autocomplete="username"></label><label>密码<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">登录后台</button></form></section>
+<section id="users" hidden><h2>系统用户</h2><label>查找用户<input id="filter" type="search" placeholder="昵称或账号编号"></label><table><thead><tr><th>用户</th><th>身份</th><th>状态</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section id="invites" hidden><h2>说书人邀请码</h2><p>每个邀请码可激活一个说书人账号。</p><button id="issue">生成邀请码</button><div id="issued" hidden><label>邀请码<input readonly id="code"></label><label>激活链接<input readonly id="link"></label><button id="copy">复制激活链接</button></div></section>
+<p role="status" id="status"></p></main><script src="/room-api.js"></script><script src="/admin.js"></script></body></html>

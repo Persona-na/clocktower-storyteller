@@ -67,7 +67,12 @@ function accountRouter(primary,file,makeTable){
    }
    const post=req.method==='POST';
    if(post&&req.headers.origin&&req.headers.origin!=='https://'+req.headers.host)fail(403,'请求来源不符');
-   if(!p.startsWith('/api/account/')){
+   if(p==='/admin'&&req.method==='GET'){
+     res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','text/html; charset=utf-8');
+     res.end(fs.readFileSync(path.join(__dirname,'public','admin.html')));return;
+   }
+   const adminApi=p.startsWith('/api/admin/');
+   if(!adminApi&&!p.startsWith('/api/account/')){
      if(p==='/api/login')fail(403,'请登录说书人账号');
      if(p.startsWith('/api/')&&!account)fail(403,'请先登录');
      if(account&&account.kind==='player'&&p.startsWith('/api/')&&!['/api/lobby','/api/player','/api/feedback'].includes(p))fail(403,'需要说书人账号');
@@ -83,9 +88,17 @@ function accountRouter(primary,file,makeTable){
    res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
    const json=v=>res.end(JSON.stringify(v));
    const cookie=(v,age)=>res.setHeader('Set-Cookie','ct_session='+v+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age='+age);
+   const adminCookie=(v,age)=>res.setHeader('Set-Cookie','ct_superadmin='+v+'; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age='+age);
+   const adminLogin=p==='/api/admin/login';
+   const requireAdmin=()=>{
+     const a=store.session(cookies.ct_superadmin,true);
+     if(!store.isSuperadmin(a))fail(403,'请登录超级管理员账号');
+   };
+   if(adminApi&&!adminLogin)requireAdmin();
    if(!post){
      if(req.method!=='GET')fail(405,'请求方式不支持');
-     if(p==='/api/account/me')return json(account?.kind==='host'?{...store.safe(account),canInviteHosts:store.canInvite(account)}:store.safe(account));
+     if(p==='/api/admin/users')return json(store.users());
+     if(p==='/api/account/me')return json(store.safe(account));
      if(p==='/api/account/history'&&account?.kind==='player'){
        const rows=hosts().flatMap(t=>t.db.prepare('SELECT game,seat,script,result FROM account_games WHERE owner=? ORDER BY game DESC').all(account.id).map(g=>({...g,script:publicBoardGuide(g.script)?.name||g.script,host:store.safe(store.owners().find(h=>h.id===t.id)).nickname})));
        return json(rows);
@@ -95,7 +108,16 @@ function accountRouter(primary,file,makeTable){
    if(!req.headers['content-type']?.startsWith('application/json'))fail(415,'需要 JSON');
    const chunks=[];let size=0;for await(const c of req){if((size+=c.length)>8192)fail(413,'内容太长');chunks.push(c);}
    const b=JSON.parse(Buffer.concat(chunks).toString());
-   if(['/api/account/register','/api/account/login','/api/account/activate'].includes(p)){
+   if(adminApi&&!adminLogin){
+     requireAdmin();
+     if(p==='/api/admin/host-invites')return json({code:store.mintHostInvite()});
+     if(p==='/api/admin/logout'){store.logout(cookies.ct_superadmin,true);adminCookie('',0);return json({ok:true});}
+     if(p==='/api/admin/status'){store.setDisabled(store.findUser(b.uid),b.disabled);return json({ok:true});}
+     if(p==='/api/admin/nickname'){const target=store.findUser(b.uid),n=store.rename(target,b.nickname);
+       if(target.kind==='player'&&target.room)table(target.room).lobby.memberChange('account:'+target.id,n);return json({nickname:n});}
+     fail(404,'未知操作');
+   }
+   if(adminLogin||['/api/account/register','/api/account/login','/api/account/activate'].includes(p)){
      const now=Date.now();
      for(const [k,v] of attempts)if(v.until<=now)attempts.delete(k);
      const key=String(b.nickname??'').normalize('NFC').trim().toLowerCase(),bucket=attempts.get(key)||{n:0,until:now+300000};
@@ -108,15 +130,15 @@ function accountRouter(primary,file,makeTable){
        a=await store.activate(b.nickname,b.password,b.access);
      }else if(p.endsWith('/register'))a=await store.create(b.nickname,b.password);
      else a=await store.login(b.nickname,b.password);
+     if(adminLogin){
+       if(!store.isSuperadmin(a))fail(403,'需要超级管理员账号');
+       attempts.delete(key);store.logout(cookies.ct_superadmin,true);adminCookie(store.issue(a,true),2592000);return json({ok:true});
+     }
      attempts.delete(key);adopt(a,cookies.ct_player);
      store.logout(cookies.ct_session);cookie(store.issue(a),2592000);return json(store.safe(a));
      }finally{hashing--;}
    }
    if(!account)fail(403,'请先登录');
-   if(p==='/api/account/host-invites'){
-     if(!store.canInvite(account))fail(403,'只有主管理员可以签发说书人邀请码');
-     return json({code:store.mintHostInvite()});
-   }
    if(p==='/api/account/logout'){store.logout(cookies.ct_session);cookie('',0);return json({ok:true});}
    if(account.kind!=='player')fail(403,'需要玩家账号');
    if(p==='/api/account/join'){join(account,b.invite,b.recovery===true);return json({ok:true});}
