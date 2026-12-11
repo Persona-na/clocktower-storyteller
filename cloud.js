@@ -181,7 +181,7 @@ function cloudGateway(db, secret, lobby, actions) {
         const receipts=new Map(db.prepare("SELECT json_extract(body,'$.mailId') AS mailId,seen FROM player_notices WHERE game=? AND seat=? AND kind='private' AND json_extract(body,'$.mailId') IS NOT NULL").all(game,seat).map(r=>[r.mailId,!!r.seen]));
         for(const m of messages)if(receipts.has(m.id))m.confirmed=receipts.get(m.id);
       }
-      const options=actions.menus(state).filter(f=>f.seat===seat && (state.phase!=='day'||f.kind==='table'||f.id==='damsel'||f.directed));
+      const options=actions.menus(state).filter(f=>f.seat===seat && (state.phase!=='day'||f.kind==='table'||f.id==='damsel'||f.id==='arcanist'||f.directed));
       const pendingScopes=new Set(actions.pending(state).filter(r=>r.seat===seat).map(r=>r.scope));
       const nightSubmitted=state.phase==='night'&&options.some(f=>f.kind==='night'&&pendingScopes.has(f.scope));
       const card=openingCard(state,seat);
@@ -197,7 +197,7 @@ function cloudGateway(db, secret, lobby, actions) {
       }
       const names=new Map(db.prepare('SELECT seat,nickname FROM seats_cloud WHERE game=?').all(game).map(row=>[row.seat,row.nickname]));
       const members=publicSeats(state,names);
-      return json({...(route==='/api/player'?{chat:state.phase==='ended'?null:chat.summary(state,viewer),savantVisit:visitEligible?(db.prepare('SELECT 1 FROM savant_visits_cloud WHERE game=? AND round=? AND seat=?').get(game,state.round,seat)?'pending':'available'):null,notices:notices.list(game,seat),noticeRoom:req.account.room}:{}),members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!(f.directed||f.id==='damsel')||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
+      return json({...(route==='/api/player'?{chat:state.phase==='ended'?null:chat.summary(state,viewer),savantVisit:visitEligible?(db.prepare('SELECT 1 FROM savant_visits_cloud WHERE game=? AND round=? AND seat=?').get(game,state.round,seat)?'pending':'available'):null,notices:notices.list(game,seat),noticeRoom:req.account.room}:{}),members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!(f.directed||f.id==='arcanist'||f.id==='damsel')||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {

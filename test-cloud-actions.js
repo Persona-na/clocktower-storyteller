@@ -56,7 +56,7 @@ assert.throws(()=>actions.consume(nightState,[{...chosenNight,payload:{...chosen
 actions.consume(nightState,[chosenNight,resolved,nightReceipt],request.id);
 
 // A private daytime instruction can never take the automatic settlement path.
-const directed={...form,scope:'directed/1',id:'arcanist',kind:'private',directed:true};
+const directed={...form,scope:'directed/1',id:'artist_question',kind:'private',directed:true};
 const manual=playerActions(db,()=>{throw Error('unexpected automatic resolution');});
 db.prepare("UPDATE games SET state=? WHERE id='local'").run(JSON.stringify(state));
 publish([directed]);
@@ -64,7 +64,7 @@ assert.throws(()=>manual.submit(state,2,{...submit,scope:directed.scope}));
 manual.submit(state,1,{...submit,scope:directed.scope});
 const declaration=manual.pending(state)[0];
 manual.consume(state,[
-  {type:'day_claim_confirmed',payload:{actor:'a',action:'arcanist'}},
+  {type:'day_claim_confirmed',payload:{actor:'a',action:'artist_question'}},
   {type:'player_action_confirmed',payload:{request:declaration.id,seat:1,scope:directed.scope}}
 ],declaration.id);
 assert.equal(manual.pending(state).length,0);
@@ -80,3 +80,18 @@ assert.throws(()=>actions.submit(dusk,3,guess));
 assert.throws(()=>actions.submit(dusk,2,{...guess,scope:guesses[1].scope}));
 assert.equal(actions.menus({...dusk,phase:'day'}).find(f=>f.id==='damsel').scope,guesses[0].scope);
 assert(!actions.menus({...dusk,v5DamselSpent:true}).some(f=>f.id==='damsel'));
+
+const arcState={...state,script:'sword',round:2,players:[
+  {id:'m',seat:1,alive:true,role:'arcanist',arcPair:['hero','priest']},
+  {id:'h',seat:2,alive:true,role:'hero'}]};
+const arcForms=()=>actions.menus(arcState).filter(f=>f.id==='arcanist');
+assert.equal(arcForms().length,1);
+const arc=arcForms()[0];
+assert.deepEqual(Array.from(arc.roles,x=>x.id),['hero','priest']);
+const arcSubmission={game:arcState.startedSeq,scope:arc.scope,answer:{targets:[],roles:['priest'],pass:false}};
+assert.throws(()=>actions.submit(arcState,2,arcSubmission));
+assert.throws(()=>actions.submit(arcState,1,{...arcSubmission,answer:{...arcSubmission.answer,roles:['fortune']}}));
+actions.submit(arcState,1,arcSubmission);
+assert.throws(()=>actions.submit(arcState,1,{...arcSubmission,answer:{...arcSubmission.answer,roles:['hero']}}));
+arcState.players[0].arcGuessed=true;assert.equal(arcForms().length,0);
+arcState.players[0].arcGuessed=false;arcState.round=1;assert.equal(arcForms().length,0);

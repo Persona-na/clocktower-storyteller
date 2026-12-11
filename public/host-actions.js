@@ -60,6 +60,7 @@ if(document.documentElement.classList.contains('cloud-host')){
         const available=S.players.filter(q=>!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
         if(available.length)add('nominate','提名一名玩家',1,1,{kind:'table',targets:available});
       }
+      const arc=arcanistGuessForm(S,p);if(arc)out.push(arc);
       const guess=damselGuessForm(S,p);
       if(guess)out.push(guess);
       if(S.pending?.some(q=>q.kind==='notice'&&q.player===p.id))continue;
@@ -74,8 +75,7 @@ if(document.documentElement.classList.contains('cloud-host')){
         if(isAsylum()&&offer('paperboy')&&(catalog||(p.news?.round===S.round&&!p.news.public)))add('paperboy','公开宣读已收到的新闻',0,0);
         if((isV5()||scriptId()==='oasis')&&offer('psychopath')&&!nominationsOpen()&&(catalog||p.v5Psychopath!==S.round))add('psychopath','精神病患者公开选择',1,1);
         if(scriptId()==='sword'&&offer('elementalist')&&live.length<=5&&(catalog||!abilityUsed(p,'elementalist')))add('elementalist','元素使公开处决',1,1);
-        if(scriptId()==='sword'&&offer('arcanist')&&(catalog||(p.arcPair&&!p.arcGuessed))&&S.round===2)
-          add('arcanist','猜测不在场角色',0,0,{kind:'private',roles:p.arcPair?.map(id=>({id,label:R[id][0]}))||pool()});
+
       }
       if(isV5()&&S.phase==='day'&&p.alive&&!S.v5Outcome){
         if(offer('goblin')&&v?.target===p.id&&(catalog||p.v5Goblin!==S.round))add('goblin','被提名时宣称哥布林',0,0);
@@ -129,7 +129,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     }
     return out;
   }
-  const dayRole=f=>f.id!=='damsel'&&!['night','table'].includes(f.kind);
+  const dayRole=f=>f.id!=='arcanist'&&f.id!=='damsel'&&!['night','table'].includes(f.kind);
   function forms(){
     if(S?.phase!=='day')return buildForms();
     const events=currentGameEvents();
