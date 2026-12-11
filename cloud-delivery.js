@@ -100,7 +100,14 @@ function initDelivery(db) {
       if(type==='game_started'||type==='game_ended'){
         for(const q of state.players)notices.add(state.startedSeq,q.seat,type==='game_started'?'identity':'result',type==='game_started'?{}:{text:state.result?.result||p.result||'对局结束'},seq);
       }
-      if(type==='nomination_started')notifySeat(p.target,'banner',{text:'你被提名了，请准备辩护。'});
+      if(type==='nomination_started'){
+        const actor=state.players.find(q=>q.id===p.actor),target=state.players.find(q=>q.id===p.target);
+        if(actor&&target){
+          const body={actorSeat:actor.seat,targetSeat:target.seat,text:actor.seat+'号提名了'+target.seat+'号。'};
+          notices.add(state.startedSeq,0,'nomination',body,seq);
+          for(const q of state.players)notices.add(state.startedSeq,q.seat,'nomination',body,seq);
+        }
+      }
       if(type==='phase_changed'&&p.to==='day')for(const id of p.deaths||[])if(state.players.some(q=>q.id===id&&!q.alive))notifySeat(id,'banner',{text:'黎明已公布，你已死亡。'});
       if(phase==='day'&&['player_died','player_revived'].includes(type))notifySeat(p.player,'banner',{text:type==='player_died'?'你已死亡。':'你已复活。'});
       if(type==='action_undone')notices.undo(state.startedSeq,p.from,p.to);

@@ -95,8 +95,12 @@ function cloudGateway(db, secret, lobby, actions) {
       const state=current();
       if(!state || lobby.read())return json([]);
       if(route==='/api/action-menu' && post){actions.publish(state,body);return json({ok:true});}
+      if(route==='/api/action-queue' && post && body.action==='read-nomination'){
+        if(body.game!==state.startedSeq||!Number.isSafeInteger(body.id))reject(409,'请刷新对局');
+        notices.read(state.startedSeq,0,body.id);return json({ok:true});
+      }
       if(route==='/api/action-queue' && post){if(body.game!==state.startedSeq)reject(409,'对局已切换');actions.reject(state,body.id,body.reason);return json({ok:true});}
-      if(new URL(req.url,'http://localhost').searchParams.has('snapshot'))return json({revision:state.revision,rows:actions.pending(state),savantVisits:db.prepare('SELECT seat FROM savant_visits_cloud WHERE game=? AND round=? ORDER BY seat').all(state.startedSeq,state.round).filter(r=>state.players.some(p=>p.seat===r.seat&&canVisitSavant(state,p))).map(r=>r.seat)});
+      if(new URL(req.url,'http://localhost').searchParams.has('snapshot'))return json({revision:state.revision,nominationNotices:notices.list(state.startedSeq,0),rows:actions.pending(state),savantVisits:db.prepare('SELECT seat FROM savant_visits_cloud WHERE game=? AND round=? ORDER BY seat').all(state.startedSeq,state.round).filter(r=>state.players.some(p=>p.seat===r.seat&&canVisitSavant(state,p))).map(r=>r.seat)});
       return json(actions.pending(state));
     }
     if(route==='/api/inbox' && req.method==='GET'){

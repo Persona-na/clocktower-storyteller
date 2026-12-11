@@ -6,7 +6,26 @@ if(document.documentElement.classList.contains('cloud-host')){
   const panel=$('panel'),heading=document.createElement('h2'),requests=document.createElement('div');
   heading.textContent='待处理行动';
   queue.append(heading,requests);
-  panel.before(queue);
+  const nominations=document.createElement('section');
+  nominations.hidden=true;nominations.setAttribute('aria-live','polite');
+  panel.before(nominations,queue);
+  function showNominations(rows){
+    const key=JSON.stringify([S.startedSeq,rows.map(n=>[n.id,tableNickname(n.body.actorSeat),tableNickname(n.body.targetSeat)])]);
+    if(nominations.dataset.key===key)return;
+    nominations.dataset.key=key;nominations.hidden=!rows.length;
+    nominations.replaceChildren(...rows.map(n=>{
+      const line=document.createElement('p'),button=document.createElement('button');
+      const seat=num=>num+'号'+tableNickname(num);
+      line.append(seat(n.body.actorSeat)+' 提名了 '+seat(n.body.targetSeat)+'。 ');
+      const game=S.startedSeq;
+      button.textContent='知道了';button.onclick=async()=>{
+        button.disabled=true;
+        try{await roomRequest('/api/action-queue',{game,action:'read-nomination',id:n.id});line.remove();if(!nominations.children.length)nominations.hidden=true;}
+        catch(err){button.disabled=false;toast(err.message);}
+      };
+      line.append(button);return line;
+    }));
+  }
   function showWorkbench(waiting,hasRequests){
     const night=S?.phase==='night';
     if(night&&panel.parentElement!==queue)queue.append(panel);
@@ -311,6 +330,7 @@ if(document.documentElement.classList.contains('cloud-host')){
       }
       const visits=document.getElementById('savantVisits');
       if(visits)visits.textContent=(snapshot.savantVisits||[]).map(n=>n+'号已请求拜访').join('、');
+      showNominations(snapshot.nominationNotices||[]);
       draw(snapshot.rows);
     }catch(e){if(e.status!==409)console.warn('玩家行动同步失败',e.message);}
     finally{sending='';}
