@@ -372,8 +372,10 @@ function oasisDayPanel(){
  dayPanel();
  $('panel').querySelector('[data-local-day]')?.remove();
  const panel=$('panel');
+ panel.insertAdjacentHTML('beforeend',savantDayMarkup());
+ bindSavantDay();
  for(const p of S.players.filter(p=>p.alive)){
-   for(const r of ['savant','fisherman','amnesiac']){
+   for(const r of ['fisherman','amnesiac']){
      if(!apparentAbility(p,r)||p.oasisAdvice?.[r]===S.round||(r==='fisherman'&&abilityUsed(p,r)))continue;
      const b=document.createElement('button');b.textContent=name(p.id)+' · '+oasisName(r)+'私下答复';
      b.onclick=()=>{const msg=prompt(OASIS_RULES[r][2]+'\n填写发给玩家的答复');if(!msg?.trim())return;act(()=>{p.oasisAdvice||={};p.oasisAdvice[r]=S.round;if(r==='fisherman')spendAbility(p,r);oasisNotify(p,msg.trim(),r);});};panel.append(b);

@@ -309,6 +309,8 @@ if(document.documentElement.classList.contains('cloud-host')){
         const menu=forms();await roomRequest('/api/action-menu',{game:S.startedSeq,revision:S.revision,forms:menu});
         currentForms=menu;published=key;
       }
+      const visits=document.getElementById('savantVisits');
+      if(visits)visits.textContent=(snapshot.savantVisits||[]).map(n=>n+'号已请求拜访').join('、');
       draw(snapshot.rows);
     }catch(e){if(e.status!==409)console.warn('玩家行动同步失败',e.message);}
     finally{sending='';}

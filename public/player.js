@@ -42,6 +42,16 @@
     await refresh();
   });
   function updateActions(data){
+    const visit=el('savantVisit');
+    visit.hidden=!data.savantVisit;
+    visit.disabled=data.savantVisit!=='available';
+    visit.textContent=data.savantVisit==='pending'?'已拜访，等待说书人回复':'拜访说书人';
+    visit.onclick=async()=>{
+      visit.disabled=true;
+      try{await roomRequest('/api/player',{action:'visit-savant',game:data.game,round:data.round});}
+      catch(err){status(err.message);}
+      await refresh();
+    };
     const actions=data.actions||[];
     const required=actions.filter(f=>!['nominate','damsel'].includes(f.id));
     const next=new Set(required.map(f=>f.scope));

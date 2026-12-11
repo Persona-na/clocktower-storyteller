@@ -115,10 +115,20 @@ async function test(){
     assert.equal((await(await req('/api/room?seat=1',admin)).json()).messages.at(-1).confirmed,false);
     await req('/api/player',a,{game:1,action:'notice-read',id:notice.id});
     assert.equal((await(await req('/api/room?seat=1',admin)).json()).messages.at(-1).confirmed,true);
+    state.script='sv';state.phase='day';
+    Object.assign(state.players[0],{shown:'savant',alive:true});
     const gift={seq:3,type:'potion_granted',payload:{player:'a',potion:'revive'}};
     const announcement={seq:4,type:'public_announcement',payload:{text:'天亮了。'}};
     assert.equal((await req('/api/game',admin,{state,expectedRevision:2,events:[gift,announcement]})).status,200);
     const own=await (await req('/api/player',a)).json(),other=await (await req('/api/player',b)).json();
+    assert.equal(own.savantVisit,'available');assert.equal(other.savantVisit,null);
+    const visit={action:'visit-savant',game:1,round:1};
+    assert.equal((await req('/api/player',b,visit)).status,409);
+    assert.equal((await req('/api/player',a,{...visit,round:2})).status,409);
+    for(let i=0;i<2;i++)assert.equal((await req('/api/player',a,visit)).status,200);
+    assert.equal((await(await req('/api/player',a)).json()).savantVisit,'pending');
+    const queue=await(await req('/api/action-queue?snapshot=1',admin)).json();
+    assert.equal(queue.revision,3);assert.deepEqual(queue.savantVisits,[1]);
     assert(own.messages.some(m=>m.image==='/potions/revive.png'));
     assert.equal(other.messages.length,1);assert.equal(other.messages[0].content,'天亮了。');
     assert.equal((await req('/api/inbox',a)).status,403);
@@ -137,7 +147,7 @@ async function test(){
       await lobby(retained[i],{action:'ready',ready:true});
     }
     const ticket2=await(await lobby(admin)).json();
-    const state2={...state,seq:5,events:[{seq:5,type:'game_started',payload:{players:state.players}}],startedSeq:5};
+    const state2={...state,phase:'night',script:'tb',seq:5,events:[{seq:5,type:'game_started',payload:{players:state.players}}],startedSeq:5};
     assert.equal((await req('/api/game',admin,{state:state2,expectedRevision:4,lobbyTicket:ticket2})).status,200);
     const again=await(await req('/api/player',b)).json();
     assert.equal(again.seat,2);assert.deepEqual(again.messages,[]);

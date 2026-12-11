@@ -7,6 +7,12 @@ const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const token = () => crypto.randomBytes(32).toString('base64url');
 const reject = (status, message) => { throw Object.assign(new Error(message), {status}); };
 
+function canVisitSavant(state,p) {
+  if(state.phase!=='day'||!p.alive||p.savantDay===state.round||p.oasisAdvice?.savant===state.round)return false;
+  return p.role==='savant'||(['drunk','marionette'].includes(p.role)&&p.shown==='savant')
+    ||(['philosopher','arcanist'].includes(p.role)&&p.gained==='savant');
+}
+
 function cloudGateway(db, secret, lobby, actions) {
   if (secret.length < 32) throw Error('云端管理密钥过短');
   db.exec(`CREATE TABLE IF NOT EXISTS seats_cloud (
@@ -15,6 +21,7 @@ function cloudGateway(db, secret, lobby, actions) {
     CREATE TABLE IF NOT EXISTS player_feedback_cloud(
       id INTEGER PRIMARY KEY, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       game INTEGER, phase TEXT NOT NULL, seat INTEGER NOT NULL, content TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS savant_visits_cloud(game INTEGER,round INTEGER,seat INTEGER,PRIMARY KEY(game,round,seat));
     CREATE TABLE IF NOT EXISTS mail_cloud (
     id INTEGER PRIMARY KEY, game INTEGER, seat INTEGER, sender TEXT, content TEXT);
   `);
@@ -89,7 +96,7 @@ function cloudGateway(db, secret, lobby, actions) {
       if(!state || lobby.read())return json([]);
       if(route==='/api/action-menu' && post){actions.publish(state,body);return json({ok:true});}
       if(route==='/api/action-queue' && post){if(body.game!==state.startedSeq)reject(409,'对局已切换');actions.reject(state,body.id,body.reason);return json({ok:true});}
-      if(new URL(req.url,'http://localhost').searchParams.has('snapshot'))return json({revision:state.revision,rows:actions.pending(state)});
+      if(new URL(req.url,'http://localhost').searchParams.has('snapshot'))return json({revision:state.revision,rows:actions.pending(state),savantVisits:db.prepare('SELECT seat FROM savant_visits_cloud WHERE game=? AND round=? ORDER BY seat').all(state.startedSeq,state.round).filter(r=>state.players.some(p=>p.seat===r.seat&&canVisitSavant(state,p))).map(r=>r.seat)});
       return json(actions.pending(state));
     }
     if(route==='/api/inbox' && req.method==='GET'){
@@ -120,6 +127,12 @@ function cloudGateway(db, secret, lobby, actions) {
         seat=Number(post?body.seat:new URL(req.url,'http://localhost').searchParams.get('seat'));
       }
       if(!state.players.some(p=>p.seat===seat)) reject(400,'无效座位');
+      const visitEligible=route==='/api/player'&&canVisitSavant(state,state.players.find(p=>p.seat===seat));
+      if(post&&route==='/api/player'&&body.action==='visit-savant'){
+        if(!visitEligible||body.game!==game||body.round!==state.round)reject(409,'当前无法拜访，请刷新对局');
+        db.prepare('INSERT OR IGNORE INTO savant_visits_cloud(game,round,seat) VALUES(?,?,?)').run(game,state.round,seat);
+        return json({ok:true});
+      }
       if(post&&route==='/api/player'&&body.action==='notice-read'){
         if(body.game!==game||!Number.isSafeInteger(body.id))reject(400,'无效消息');
         notices.read(game,seat,body.id);return json({ok:true});
@@ -176,7 +189,7 @@ function cloudGateway(db, secret, lobby, actions) {
       }
       const names=new Map(db.prepare('SELECT seat,nickname FROM seats_cloud WHERE game=?').all(game).map(row=>[row.seat,row.nickname]));
       const members=publicSeats(state,names);
-      return json({...(route==='/api/player'?{notices:notices.list(game,seat),noticeRoom:req.account.room}:{}),members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!(f.directed||f.id==='damsel')||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
+      return json({...(route==='/api/player'?{savantVisit:visitEligible?(db.prepare('SELECT 1 FROM savant_visits_cloud WHERE game=? AND round=? AND seat=?').get(game,state.round,seat)?'pending':'available'):null,notices:notices.list(game,seat),noticeRoom:req.account.room}:{}),members,nominationStatus,nightSubmitted,actions:[...options.filter(f=>(!(f.directed||f.id==='damsel')||!pendingScopes.has(f.scope))&&(!nightSubmitted||f.kind!=='night')&&(f.id!=='artist_question'||f.directed)).map(({binding,...publicForm})=>publicForm),...actions.prompts(state,seat)],allowQuestion:options.some(f=>f.id==='artist_question'&&!f.directed),game,seat,round:state.round,phase:state.phase,result:state.phase==='ended'?state.result?.result:null,card,publicEvents:publicEvents(state),messages,board:publicBoard(state.script),boardGuide:publicBoardGuide(state.script)});
     }
     if(route.startsWith('/api/') && !admin) reject(403,'需要说书人登录');
     if(req.method==='GET' && (['/','/player'].includes(route)||(['/host','/index.html'].includes(route)&&!admin))) {
