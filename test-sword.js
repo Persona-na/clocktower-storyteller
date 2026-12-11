@@ -6,7 +6,7 @@ const ctx={assert,structuredClone,confirm:()=>true,prompt:()=> '1',setTimeout,fe
  rng:()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32),
  document:{getElementById(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)}}};
 vm.createContext(ctx);
-for(const f of ['catalog','rules','sv-rules','sv-ui','extra-rules','extra-ui','asylum-rules','asylum-ui','v5-rules','v5-ui','sword-rules','voyager-quests','sword-ui','sword-potions','player-cards','app'])
+for(const f of ['catalog','rules','sv-rules','sv-ui','extra-rules','extra-ui','asylum-rules','asylum-ui','v5-rules','v5-ui','sword-rules','voyager-quests','sword-ui','sword-potions','player-cards','oasis','app'])
  vm.runInContext(fs.readFileSync(path.join(dir,f+'.js'),'utf8'),ctx,{filename:f+'.js'});
 vm.runInContext(`
 function game(roles,round=2){S={script:'sword',round,phase:'night',events:[],done:[],pending:[],effects:[],nominations:[],seq:0,players:roles.split(' ').map((r,i)=>({role:r,id:'p'+(i+1),seat:i+1,alignment:'md'.includes(R[r][1])?'evil':'good',alive:true,shown:r})),bluffs:[]}}
@@ -106,7 +106,7 @@ for(const [sid,real,shown] of [['tb','drunk','empath'],['strings','marionette','
  assert.deepEqual(hidden,normal);
 }
 for(const sid of CARD_SCRIPTS)for(const r of SCRIPTS[sid].roles.filter(r=>!['drunk','lunatic','marionette'].includes(r))){
- const card=initialCard(sid,{role:r,shown:r,seat:1});assert.ok(card.rule);assert.ok(card.portrait.endsWith('.png'));
+ const card=initialCard(sid,{role:r,shown:r,seat:1});assert.ok(card.rule);assert.ok(card.portrait.endsWith(sid==='oasis'?'.webp':'.png'));
 }
 game('apothecary hero lady fortune hydra');S.phase='day';S.players[0].potionId='repeat';S.players[1].alive=false;S.players[1].vote=true;
 nominate('p1','p4');useSwordPotion(S.players[0]);assert.equal(pendingVoters()[0].id,'p1');recordVote(true);

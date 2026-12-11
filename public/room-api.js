@@ -1,8 +1,10 @@
+let roomContext;
 async function roomRequest(path, body) {
   const res=await fetch(path,body===undefined?{cache:'no-store'}:{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    method:'POST',headers:{'Content-Type':'application/json',...(roomContext?{'X-Room-Context':roomContext}:{})},body:JSON.stringify(body)
   });
   if(!res.ok) throw Object.assign(Error(await res.text()),{status:res.status});
+  if(path==='/api/player'&&body===undefined)roomContext=res.headers.get('X-Room-Context');
   return res.json();
 }
 function showRoomMail(element, messages) {

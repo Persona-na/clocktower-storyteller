@@ -21,19 +21,22 @@ async function test(){
       const result=await req('/api/login','',body);
       assert.equal(result.status,403);assert.equal(result.headers.get('set-cookie'),null);
     }
-    const admin=session(await req('/api/login','',{access}));
+    const credentials={nickname:'主持人',password:'一个安全的密码示例'};
+    const admin=session(await req('/api/account/activate','',{access,...credentials}));
+    assert.equal((await req('/api/account/activate','',{access,...credentials})).status,403);
     assert.equal((await req('/api/game',admin)).status,200);
-    assert.doesNotMatch(await(await req('/host')).text(),/type="password"/);
+    assert.match(await(await req('/host')).text(),/type="password"/);
     const state={script:'tb',players:[{id:'a',seat:1,role:'drunk',shown:'chef',alignment:'good'},{id:'b',seat:2,role:'imp',shown:'imp',alignment:'evil'}],round:1,phase:'night',effects:[],startedSeq:1};
     for(let seat=3;seat<=6;seat++) state.players.push({id:'p'+seat,seat,role:'chef',shown:'chef',alignment:'good'});
-    const lobby=(cookie,body)=>req('/api/lobby',cookie,body);
+    const lobby=(cookie,body)=>req(body?.action==='join'?'/api/account/join':body?.action==='nickname'?'/api/account/nickname':'/api/lobby',cookie,body);
     async function fillRoom(){
       const initial=await (await lobby(admin)).json();
       assert.equal(initial.members.length,0);
       const clients=[];
       for(let i=0;i<6;i++){
         const join={action:'join',invite:initial.invite};
-        const cookie=session(await lobby('',join));
+        const cookie=session(await req('/api/account/register','',{nickname:'玩家'+i,password:'player-password'}));
+        assert.equal((await lobby(cookie,join)).status,200);
         assert.equal((await lobby(cookie,join)).headers.get('set-cookie'),null);
         const personal=await(await req('/api/player',cookie)).json();
         assert.equal(personal.seat,i+1);assert(!personal.invite);
@@ -75,12 +78,15 @@ async function test(){
     assert.doesNotMatch(JSON.stringify(await(await req('/api/player',clients[0])).json()),/候场建议|对局建议/);
     const roster=async cookie=>(await(await req('/api/player',cookie)).json()).members;
     assert.deepEqual((await roster(clients[1]))[1],{seat:2,nickname:'一二三四五👩‍🚀'});
-    assert.equal((await req('/api/player',clients[0],{action:'nickname',game:1,seat:1,nickname:'夜鸦'})).status,200);
-    assert.deepEqual((await roster(clients[1])).slice(0,2),[{seat:1,nickname:''},{seat:2,nickname:'夜鸦'}]);
+    assert.equal((await req('/api/player',clients[0],{action:'nickname',game:1,seat:1,nickname:'夜鸦'})).status,400);
+    assert.equal((await req('/api/account/nickname',clients[0],{nickname:'夜鸦'})).status,200);
+    assert.deepEqual((await roster(clients[1])).slice(0,2),[{seat:1,nickname:'玩家1'},{seat:2,nickname:'夜鸦'}]);
     const bind=async seat=>{
       const {invite}=await (await req('/api/room',admin,{action:'invite',game:1,seat})).json();
-      const cookie=session(await req('/api/join','',{invite}));
-      assert.equal((await req('/api/join','',{invite})).status,403);return cookie;
+      const cookie=clients[seat===1?1:0];
+      assert.equal((await req('/api/account/join',clients[2],{invite,recovery:true})).status,409);
+      assert.equal((await req('/api/account/join',cookie,{invite,recovery:true})).status,200);
+      assert.equal((await req('/api/account/join',cookie,{invite,recovery:true})).status,403);return cookie;
     };
     const a=await bind(1),b=await bind(2);
     for(const url of ['/api/game','/api/events','/api/room?seat=2'])assert.equal((await req(url,a)).status,403);
@@ -102,7 +108,7 @@ async function test(){
     assert.equal(other.messages.length,1);assert.equal(other.messages[0].content,'天亮了。');
     assert.equal((await req('/api/inbox',a)).status,403);
     assert.equal((await (await req('/api/inbox',admin)).json())[0].seat,1);
-    const replacement=await bind(1);assert.equal((await req('/api/player',a)).status,403);
+    const replacement=await bind(1);assert.equal((await req('/api/player',a)).status,200);
     assert.equal((await req('/api/game',admin,{state:{...state,phase:'ended',result:{result:'未判胜负',reason:'说书人手动结束对局'}},expectedRevision:3})).status,200);
     assert.equal((await(await req('/api/player',b)).json()).result,'未判胜负');
     const next=await(await lobby(admin,{action:'open'})).json();
@@ -131,11 +137,44 @@ async function test(){
     assert.equal((await req('/api/player',b)).status,403);
     const ended=await(await req('/api/game',admin)).json();
     assert.equal(ended.phase,'ended');assert.equal(ended.events.at(-1).type,'game_ended');
-    const joined=session(await lobby('',{action:'join',invite:fresh.invite}));
+    const joined=b;assert.equal((await lobby(joined,{action:'join',invite:fresh.invite})).status,200);
     const snapshot=await(await lobby(admin)).json();
     const emptied=await(await lobby(admin,{action:'dissolve',invite:snapshot.invite,version:snapshot.version})).json();
     assert(!emptied.members.length);assert.notEqual(emptied.invite,snapshot.invite);
     assert.equal((await req('/api/player',joined)).status,403);
+    const history=await(await req('/api/account/history',b)).json();
+    assert.equal(history.length,2);assert(history.every(row=>row.seat===2&&row.result==='未判胜负'));
+    const second=require('./accounts').accountStore(feedbackDatabase());
+    function feedbackDatabase(){return new (require('node:sqlite').DatabaseSync)(join(dir,'db'));}
+    await second.create('第二主持','主持人密码示例二号','host');
+    const host2=session(await req('/api/account/login','',{nickname:'第二主持',password:'主持人密码示例二号'}));
+    const secondRoom=await(await lobby(host2)).json();
+    const oldToken='legacy-seat-cookie',legacy=crypto.createHash('sha256').update(oldToken).digest('hex');
+    const migration=feedbackDatabase();
+    const legacyRoom=JSON.parse(migration.prepare('SELECT data FROM lobby_cloud').get().data);
+    legacyRoom.members.push({session:legacy,ready:true});legacyRoom.version++;
+    migration.prepare('UPDATE lobby_cloud SET data=?').run(JSON.stringify(legacyRoom));migration.close();
+    const migrated=session(await req('/api/account/register','ct_player='+oldToken,{nickname:'旧座位',password:'中文也能当密码一'}));
+    assert((await(await req('/api/player',migrated)).json()).members[0].ready);
+    const snapshotAfter=await(await lobby(admin)).json();
+    await lobby(admin,{action:'remove',from:1,invite:snapshotAfter.invite,version:snapshotAfter.version});
+    assert.notEqual(secondRoom.invite,emptied.invite);
+    await lobby(b,{action:'join',invite:emptied.invite});
+    assert.equal((await lobby(b,{action:'join',invite:secondRoom.invite})).status,200);
+    assert.equal((await(await lobby(admin)).json()).members.length,0);
+    assert.equal((await(await lobby(host2)).json()).members.length,1);
+    assert.equal((await lobby(b,{action:'join',invite:'invalid'})).status,403);
+    assert.equal((await(await req('/api/player',b)).json()).seat,1);
+    const profile=await(await req('/api/account/me',b)).json();
+    const restored=session(await req('/api/account/login','',{nickname:profile.uid,password:'player-password'}));
+    assert.equal((await(await req('/api/player',restored)).json()).seat,1);
+    await req('/api/account/logout',restored,{});assert.equal((await req('/api/player',restored)).status,403);
+    const limitDb=feedbackDatabase(),userCount=limitDb.prepare("SELECT COUNT(*) AS n FROM accounts WHERE kind='player'").get().n;
+    const slots=50-userCount;
+    const responses=await Promise.all(Array.from({length:slots+2},(_,i)=>req('/api/account/register','',{nickname:'名额'+i,password:'测试密码测试密码'})));
+    assert.equal(responses.filter(r=>r.status===200).length,slots);
+    assert.equal(responses.filter(r=>r.status===409).length,2);
+    assert.equal(limitDb.prepare("SELECT COUNT(*) AS n FROM accounts WHERE kind='player'").get().n,50);limitDb.close();
     console.log('PASS cloud permissions, invitations, seat isolation, correspondence and game rollover');
   } finally { child.kill();await once(child,'exit');rmSync(dir,{recursive:true,force:true}); }
 }

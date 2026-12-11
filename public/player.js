@@ -1,25 +1,15 @@
 (async()=>{
   const el=id=>document.getElementById(id);
   const status=message=>{el('status').textContent=message;};
-  if(location.pathname==='/')return;
-  el('landing').hidden=true;
-  if(location.pathname!=='/player'){
-    el('login').hidden=false;
-    const access=new URLSearchParams(location.hash.slice(1)).get('access');
-    if(access){
-      status('正在进入说书人后台…');
-      try{await roomRequest('/api/login',{access});location.reload();}
-      catch(err){status(err.message);}
-    }
-    return;
-  }
-  const refreshButton=el('refreshPlayer');
-  refreshButton.hidden=false;refreshButton.onclick=()=>location.reload();
+  const account=await accountEntry(el,status);
+  if(!account)return;
+  const refreshButton=el('refreshPlayer');refreshButton.hidden=false;
   const invite=location.hash.slice(1);
   try{
-    if(invite){if(invite.startsWith('room=')){
-      await roomRequest('/api/lobby',{action:'join',invite:invite.slice(5)});
-    }else await roomRequest('/api/join',{invite});history.replaceState(null,'','/player');}
+    if(invite){const room=invite.startsWith('room=');
+      await roomRequest('/api/account/join',{invite:room?invite.slice(5):invite,recovery:!room});
+      history.replaceState(null,'','/player');
+    }
   }catch(err){status(err.message);return;}
   const feedback=el('feedbackDialog'),feedbackText=el('feedbackText'),sendFeedback=el('sendFeedback');
   el('openFeedback').onclick=()=>{
@@ -62,21 +52,17 @@
     drawActions(ordered,data.game);
     if(!available||(previousRequired.size&&!next.size)||(submittedScope&&!required.some(f=>f.scope!==submittedScope))){
       if(actionDialog.open)actionDialog.close();
-    }else if(fresh&&!actionDialog.open)actionDialog.showModal();
+    }else if(fresh&&!document.body.classList.contains('profile-view')&&!actionDialog.open)actionDialog.showModal();
     previousRequired=next;submittedScope=null;
   }
   let lastPublic,lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
-  let seatKey='',ownName='',lastSeats='',draft=false,saving=false;
-  const nickname=el('nickname');
-  nickname.oninput=()=>{draft=true;el('renameStatus').textContent='';};
+  let lastSeats='';
   function drawTable(data){
     const key=JSON.stringify([data.seat,data.members]);
     const mine=data.members.find(m=>m.seat===data.seat);
     if(!mine)return;
     el('openFeedback').hidden=false;
-    seatKey=data.waiting?'waiting':data.game;
-    ownName=mine.nickname||'';
-    if(!draft&&!saving)nickname.value=ownName;
+
     el('publicTable').hidden=false;
     el('seatLegend').hidden=!data.members.some(m=>typeof m.ghostVote==='boolean');
     if(lastSeats===key)return;
@@ -98,17 +84,6 @@
       node.append(number,label);return node;
     }));
   }
-  el('rename').onsubmit=async e=>{
-    e.preventDefault();if(saving)return;
-    const value=nickname.value.trim(),waiting=seatKey==='waiting';
-    saving=true;e.submitter.disabled=true;
-    try{
-      await roomRequest(waiting?'/api/lobby':'/api/player',{action:'nickname',nickname:value,...(waiting?{}:{game:seatKey})});
-      if(nickname.value.trim()===value){draft=false;nickname.value=value;}
-      el('renameStatus').textContent='昵称已保存';await refresh();
-    }catch(err){el('renameStatus').textContent=err.message;}
-    finally{saving=false;e.submitter.disabled=false;}
-  };
   const dialog=el('scriptBoard'),openBoard=el('openBoard');
   openBoard.onclick=()=>dialog.showModal();
   el('closeBoard').onclick=()=>dialog.close();
