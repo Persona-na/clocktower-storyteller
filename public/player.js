@@ -32,14 +32,15 @@
     }catch(error){el('feedbackError').textContent=error.message;}
     finally{sendFeedback.disabled=el('closeFeedback').disabled=feedbackText.readOnly=false;}
   };
-  const actionDialog=el('playerActionDialog'),openActions=el('openActions');
-  let previousRequired=new Set(),submittedScope=null;
-  openActions.onclick=()=>actionDialog.showModal();
-  el('closeActions').onclick=()=>actionDialog.close();
-  actionDialog.addEventListener('close',()=>{el('retryReason').hidden=true;});
+  const jump=el('jumpToTurn'),actionsBox=el('actionChoices');
+  let urgent=null;
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.target===urgent)jump.hidden=entry.isIntersecting;
+  });
+  jump.onclick=()=>urgent?.scrollIntoView({block:'center'});
   const drawActions=playerActionControls(async body=>{
     await roomRequest('/api/player',body);
-    submittedScope=body.scope;
+    el('retryReason').hidden=true;
     await refresh();
   });
   function updateActions(data){
@@ -54,26 +55,24 @@
       await refresh();
     };
     const actions=data.actions||[];
-    const required=actions.filter(f=>!['nominate','damsel','artist_question'].includes(f.id));
-    const next=new Set(required.map(f=>f.scope));
-    const fresh=required.some(f=>!previousRequired.has(f.scope));
-    const inGame=data.phase==='day'||data.phase==='night';
-    const available=actions.length>0;
     el('artistPending').hidden=!data.artistPending;
-    openActions.hidden=!inGame;
-    const empty=el('emptyActions');
-    empty.hidden=available||!!data.artistPending;
-    empty.textContent=data.round===1&&data.card?.name==='秘术师'
-      ?'当前没有可提交的行动。第 2 天可以从首夜收到的两个角色中私猜一个场外角色。'
-      :'当前没有可提交的行动。';
-    const ordered=[...required.filter(f=>f.id==='vote'),...required.filter(f=>f.id!=='vote'),
-      ...actions.filter(f=>!next.has(f.scope))];
-    drawActions(ordered,data.game);
-    if(!inGame||(previousRequired.size&&!next.size)||(submittedScope&&!required.some(f=>f.scope!==submittedScope))){
-      if(actionDialog.open)actionDialog.close();
-    }else if(fresh&&!document.hidden&&!document.body.classList.contains('profile-view')&&!document.querySelector('dialog[open]'))actionDialog.showModal();
-    if(actionDialog.open||!fresh)previousRequired=next;
-    submittedScope=null;
+    el('arcHint').hidden=data.round!==1||data.card?.name!=='秘术师';
+    const priority=f=>f.id==='vote'?0:f.kind==='night'?1:['nominate','damsel'].includes(f.id)?3:2;
+    const ordered=actions.slice().sort((a,b)=>priority(a)-priority(b));
+    drawActions(ordered,JSON.stringify([data.noticeRoom,data.game,data.seat]),data.game);
+    const first=ordered[0];
+    const target=first&&priority(first)<2?actionsBox.firstElementChild:null;
+    if(target!==urgent){
+      observer.disconnect();
+      jump.hidden=true;
+      urgent=target;
+      if(urgent){
+        jump.textContent=first.id==='vote'?'轮到你投票 ↑':'轮到你行动 ↑';
+        observer.observe(urgent);
+      }
+    }
+    const retry=el('retryReason');
+    if(!actions.some(f=>f.scope===retry.dataset.scope))retry.hidden=true;
   }
   let lastPublic,lastBoard,lastMail,game,timer,loading=false,ready=false,sending=false;
   let lastSeats='';
@@ -169,10 +168,10 @@
       if(data.nominationStatus)el('phase').textContent+=' · '+data.nominationStatus;
       const actions=data.actions||[],night=data.phase==='night';
       const turn=actions.find(f=>f.kind==='night');
-      el('nightTurn').hidden=!night;
+      el('nightTurn').hidden=!night||!!turn;
       if(night){
         delay=1200;
-        el('nightTurnTitle').textContent=turn?'轮到你行动':data.nightSubmitted?'选择已提交，等待结算':'请等待夜间通知';
+        el('nightTurn').textContent=data.nightSubmitted?'选择已提交，等待结算':'请等待夜间通知';
       }
       if(data.notices?.some(n=>n.kind==='identity'))notices.update(data);
       updateActions(data);

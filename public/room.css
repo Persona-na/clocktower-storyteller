@@ -73,9 +73,22 @@
 .ghost-token.spent::after{content:"";position:absolute;inset:45% 8% auto;border-top:1px solid #eee;transform:rotate(-45deg)}
 #seatLegend:not([hidden]){display:block;text-align:center;margin-bottom:1em}
 
-#playerActionDialog{padding:0;width:min(460px,94vw);max-height:85dvh;overflow:auto;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px}
-#playerActionDialog::backdrop{background:rgba(6,10,16,.72)}
-#playerActionDialog .action-body{padding:4px 16px 12px}
+#seat #phase{margin:.5rem 0 0}
+#liveActions p:not(:empty){margin:.6rem 0 0}
+#liveActions #retryReason{color:#ffc589}
+#actionChoices fieldset{min-width:0;margin:1rem 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+#actionChoices legend{color:#f0d59e;font-size:1rem;font-weight:650;padding:0 .3rem;overflow-wrap:anywhere}
+#actionChoices fieldset:is([data-kind="night"],[data-kind="table"]){border-color:#94784b;background:#242933}
+#actionChoices label{margin:0;max-width:100%;flex:1 1 auto}
+#actionChoices select{flex:1;min-width:0;font-size:16px;min-height:44px}
+#actionChoices button,#savantVisit{min-height:44px;flex:1 0 auto}
+#savantVisit{width:100%;margin-top:12px}
+#actionChoices textarea{margin:0;min-height:5rem}
+#actionChoices .ballot-buttons{width:100%}
+.ballot-buttons button:first-child{background:#24534b;border-color:#4e9581;color:#e6fff5}
+.ballot-buttons button:last-child{background:#562e3a;border-color:#a25e68;color:#ffebeb}
+#jumpToTurn:not([hidden]){position:fixed;z-index:6;bottom:calc(5.2rem + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;color:#201d17;background:#f4d79d;box-shadow:0 3px 14px #080b11aa;border-radius:24px;padding:.7rem 1.2rem}
+.profile-view #jumpToTurn{display:none}
 #actionStatus:empty{display:none}
 .ballot-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ballot-buttons button{min-height:48px}

@@ -7,15 +7,16 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
     select.append(new Option('请选择',''),...opts.map(([text,value])=>new Option(text,value)));
     return {wrap,select};
   }
-  return function draw(forms,game){
-    const key=JSON.stringify([game,forms]);if(key===previous)return;previous=key;
+  return function draw(forms,context,game){
+    const key=JSON.stringify([context,forms]);if(key===previous)return;previous=key;
     const nextSections=new Map();notice.textContent='';
     for(const form of forms){
-      const formKey=JSON.stringify([game,form]),existing=sections.get(formKey);
+      const formKey=JSON.stringify([context,form]),existing=sections.get(formKey);
       if(existing){nextSections.set(formKey,existing);continue;}
       const section=document.createElement('fieldset'),title=document.createElement('legend');
       nextSections.set(formKey,section);
-      title.textContent=form.label;section.append(title);
+      section.dataset.kind=form.kind;
+      title.textContent=(form.id==='vote'?'轮到你投票 · ':form.kind==='night'?'轮到你行动 · ':'')+form.label;section.append(title);
       const targetFields=[],roleFields=[];
       const roles=form.roles.map(r=>[r.label,r.id]);
       const seats=form.targets.map(n=>[n+' 号',n]);
@@ -66,9 +67,16 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
         section.append(buttons);
         continue;
       }
-      const ok=document.createElement('button');ok.textContent=form.id==='artist_question'?'私下提交问题':form.id==='arcanist'?'提交私下猜测':form.kind==='public'?'申报公开行动':'提交选择';ok.onclick=()=>send(false);section.append(ok);
+      const ok=document.createElement('button');ok.className='primary';ok.textContent=form.id==='nominate'?'发起提名':form.id==='artist_question'?'私下提交问题':form.id==='arcanist'?'提交私下猜测':form.kind==='public'?'申报公开行动':'提交选择';ok.onclick=()=>send(false);section.append(ok);
       if(form.optional){const skip=document.createElement('button');skip.textContent='本夜放弃';skip.onclick=()=>send(true);section.append(skip);}
     }
-    sections=nextSections;box.replaceChildren(...sections.values());
+    // Insert new turns without detaching a question or selection being edited.
+    for(const [id,node] of sections)if(!nextSections.has(id))node.remove();
+    let index=0;
+    for(const node of nextSections.values()){
+      if(box.children[index]!==node)box.insertBefore(node,box.children[index]||null);
+      index++;
+    }
+    sections=nextSections;
   };
 }
