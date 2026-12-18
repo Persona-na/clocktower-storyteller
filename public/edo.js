@@ -49,15 +49,35 @@ function edoError(ps){
  if(ps.some(p=>p.role==='kagutsu'?(R[p.shown]?.[1]!=='t'||has(p.shown)):p.shown!==p.role))return '加具土命须自认不在场镇民';
  return '';
 }
+// Rejection sampling keeps the original legal-bag distribution as the prior.
+// No weight depends on seats, bluffs or Kagutsu's apparent role.
+function edoSetupWeight(bag){
+ const roles=new Set(bag),has=r=>roles.has(r);
+ const count=(...rs)=>rs.filter(has).length;
+ const small=bag.length<=10;
+ let w=1;
+ if(count('geisha','kusushi','onmyoji')===3)w*=0.3;
+ if(small&&count('hokumen','hanabi','puppeteerJP')===3)w*=0.4;
+ if(count('miko','daimyo','yomiuri','kaji')>=3&&!count('shuten','rokuro','kagutsu','tsuki'))w*=0.35;
+ if(has('orochi')&&!count('shuten','rokuro')&&
+    count('geisha','kusushi','onmyoji','hokumen','hanabi','puppeteerJP')>=2)w*=0.5;
+ if(small&&has('hyaku')&&has('tengu'))w*=0.2;
+ if(has('hyaku')&&has('izanagi')&&has('izanami'))w*=0.4;
+ return Math.max(0.05,w);
+}
 function edoSetup(n,rng){
  const pick=xs=>shuffle(xs,rng)[0],all=edoPool('o');
- for(let attempt=0;attempt<500;attempt++){
-  const d=pick(edoPool('d')),ms=shuffle(edoPool('m'),rng).slice(0,COUNTS[n][2]);
+ const d=pick(edoPool('d'));
+ for(let attempt=0;attempt<2000;attempt++){
+  const ms=shuffle(edoPool('m'),rng).slice(0,COUNTS[n][2]);
   const base=COUNTS[n][1]-Number(ms.includes('hyaku'))+(d==='hannya'?pick([1,2]):0);
   const ts=shuffle(edoPool('t'),rng),nt=n-1-ms.length-base;
   const count=base+Number(ts.slice(0,nt-1).includes('ronin'));
   if(count<0||count>all.length)continue;
   const bag=[...ts.slice(0,n-1-ms.length-count),...shuffle(all,rng).slice(0,count),...ms,d];
+  if(bag.includes('izanagi')!==bag.includes('izanami'))continue;
+  if(ts.slice(0,n-1-ms.length-count).includes('ronin')!==(count===base+1))continue;
+  if(rng()>=edoSetupWeight(bag))continue;
   const fake=pick(ts.filter(r=>!bag.includes(r)));
   const players=shuffle(bag,rng).map((r,i)=>({id:'p'+(i+1),seat:i+1,name:(i+1)+'号',role:r,unknownEvil:r==='hyaku',shown:r==='kagutsu'?fake:r,alignment:'md'.includes(R[r][1])?'evil':'good',alive:true,vote:true,used:false,version:0,enteredRound:1,firstDay:1}));
   for(const p of players)if(p.role==='shuten')p.wine=ms.length+1;
