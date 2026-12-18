@@ -147,6 +147,7 @@ SCRIPTS.sword={name:'剑与魔法',min:7,max:15,roles:Object.keys(SWORD_ROLES),d
  ],
  first:'minioninfo demoninfo voyager arcanist mercenary hydra hostess priest fortune seamstress'.split(' '),
  other:'sectarian apothecary mercenary sacrifice slime mimic hexmage hydra overlord shadowblade unspeakable priest fortune flowergirl seamstress wiccan berserker'.split(' ')};
+function swordBaseOutsiders(n){return n===13?1:COUNTS[n][1]}
 function swordSetup(n,rng){
  const pool=t=>shuffle(SCRIPTS.sword.roles.filter(r=>R[r][1]===t),rng);
  const demon=pool('d')[0],fake=demon==='unspeakable';
@@ -156,7 +157,7 @@ function swordSetup(n,rng){
  for(const hostess of [false,true])for(let outsiders=0;outsiders<=4;outsiders++){
   const towns=n-1-mins.length-outsiders;
   if(towns<1+Number(hostess)||towns>12+Number(hostess))continue;
-  if(fake?outsiders<Number(hostess):outsiders!==COUNTS[n][1]+Number(hostess)+Number(demon==='shadowblade'))continue;
+  if(fake?outsiders<Number(hostess):outsiders!==swordBaseOutsiders(n)+Number(hostess)+Number(demon==='shadowblade'))continue;
   compositions.push({towns,outsiders,hostess});
  }
  const c=shuffle(compositions,rng)[0],town=['hero',...(c.hostess?['hostess']:[])];
@@ -170,7 +171,7 @@ function swordSetup(n,rng){
 function swordError(ps){
  const n=ps.length,count=t=>ps.filter(p=>R[p.role][1]===t).length,has=r=>ps.some(p=>p.role===r),fake=has('unspeakable');
  if(!has('hero')||count('d')!==1||count('m')!==(fake?0:COUNTS[n][2]))return '勇者、恶魔或爪牙配置有误';
- if(fake?count('o')<Number(has('hostess')):count('o')!==COUNTS[n][1]+Number(has('hostess'))+Number(has('shadowblade')))return '外来者配置有误';
+ if(fake?count('o')<Number(has('hostess')):count('o')!==swordBaseOutsiders(n)+Number(has('hostess'))+Number(has('shadowblade')))return '外来者配置有误';
  const marked=ps.filter(p=>p.mask);
  if(marked.length!==(fake?COUNTS[n][2]:0)||marked.some(p=>p.alignment!=='good'||!['m','d'].includes(R[p.mask]?.[1])))return '误认角色配置有误';
  return '';
