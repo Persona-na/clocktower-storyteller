@@ -602,8 +602,8 @@ const V5_PUBLIC_RULES={
 };
 SCRIPTS.hengxing.playerRules=Object.fromEntries(Object.entries(V5_PUBLIC_RULES).map(([id,[timing,text,detail,source]])=>[id,{timing,text,detail,source:'https://wiki.bloodontheclocktower.com/'+source}]));
 SCRIPTS.hengxing.boardGuide=[
- ['哨兵','起始外来者可比标准多一名、少一名或保持标准。外来者最少为零，镇民人数作相反调整。'],
- ['灯神 · 杂耍艺人与食人族','杂耍艺人在自己的首个白天公开猜测，且当天死于处决时，存活食人族在当夜得知其猜对的数量。'],
+ ['哨兵','起始外来者人数可以比标准人数多一人、少一人，或维持标准人数。'],
+ ['灯神 · 杂耍艺人与食人族','若杂耍艺人在自己的首个白天公开猜测，并在当天死于处决，存活的食人族当夜得知杂耍艺人猜对的数量。'],
  ['本地系统桌规','善良恶魔不发动夜间攻击。角色变化与临时能力所需的通知，按实际触发时机插入夜序。']
 ];
 

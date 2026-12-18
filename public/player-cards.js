@@ -13,9 +13,9 @@ function initialCard(script,p){
  const hidden=['drunk','lunatic','marionette'].includes(p.role);
  const id=hidden?p.shown:p.role;
  if(!CARD_SCRIPTS.has(script)||!R[id]||hidden&&id===p.role)throw Error('缺少可分发的玩家身份');
- const rule=script==='sword'?SWORD_ROLES[id]?.[2]:(SCRIPTS[script].playerRules?.[id]||PLAYER_RULES.roles[id])?.text;
+ const {name,rule}=PLAYER_REFERENCE[script].roles[id];
  if(!rule)throw Error('缺少玩家技能说明');
- return {id,seat:p.seat,name:R[id][0],type:R[id][1],rule,portrait:portraitForRole(id,script),script:SCRIPTS[script].name};
+ return {id,seat:p.seat,name,type:R[id][1],rule,portrait:portraitForRole(id,script),script:SCRIPTS[script].name};
 }
 async function drawInitialCard(card){
  const portrait=new Image();portrait.src=card.portrait;await portrait.decode();

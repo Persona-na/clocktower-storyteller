@@ -2,6 +2,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {DatabaseSync}=require('node:sqlite');
 function playerAbilityState({id,name,seat,role,shown,alignment,alive,vote,...ability}){return ability}
 const root=__dirname,file=process.env.GAME_DB_FILE||path.join(root,'data/game.sqlite');
+const referenceJS='const PLAYER_REFERENCE='+JSON.stringify(require('./cloud-delivery').playerReference())+';';
 function makeTable(filename){
 const db=new DatabaseSync(filename);
 db.exec(`PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS games(id TEXT PRIMARY KEY,revision INTEGER NOT NULL,state TEXT NOT NULL); CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,game_id TEXT,seq INTEGER,type TEXT,payload TEXT,created_at TEXT,UNIQUE(game_id,seq));`);
@@ -27,6 +28,11 @@ const actions=lobby && require('./cloud-actions').playerActions(db,(state,form,a
 const gateway=process.env.STORYTELLER_KEY ? require('./cloud').cloudGateway(db,process.env.STORYTELLER_KEY,lobby,actions) : null;
 const deliver=gateway && require('./cloud-delivery').initDelivery(db);
 async function handle(req,res){
+if(req.method==='GET'&&req.url==='/player-reference.js'){
+  res.setHeader('Content-Type','text/javascript; charset=utf-8');
+  res.setHeader('Cache-Control','no-cache');
+  return res.end(referenceJS);
+}
 if(gateway && await gateway(req,res))return;
 if(req.url==='/api/game'&&req.method==='GET'){const row=db.prepare('SELECT * FROM games WHERE id=?').get('local');res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(row?JSON.parse(row.state):null));}
 if(req.url==='/api/game'&&req.method==='POST'){if(!gateway && req.headers.origin && req.headers.origin!=='http://'+req.headers.host){res.statusCode=403;return res.end('Forbidden origin');}let body='';for await(const c of req){body+=c;if(body.length>2000000)throw Error('请求过大');}const {state,expectedRevision,lobbyTicket,requestId,events=[]}=JSON.parse(body);if(!state||!Array.isArray(state.players)||!Array.isArray(events))throw Error('无效状态');db.exec('BEGIN IMMEDIATE');try{const old=db.prepare("SELECT revision,json_extract(state,'$.startedSeq') AS startedSeq FROM games WHERE id=?").get('local');if((old?.revision||0)!==expectedRevision){db.exec('ROLLBACK');res.statusCode=409;return res.end('对局已改变，请刷新后重试');}if(lobby && (!old || old.startedSeq!==state.startedSeq)) lobby.start(state,lobbyTicket);
