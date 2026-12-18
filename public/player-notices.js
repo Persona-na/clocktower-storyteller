@@ -56,8 +56,8 @@ function playerNoticeView(el){
    const active=!document.hidden&&!document.body.classList.contains('profile-view');
    const hasDialog=!!document.querySelector('dialog[open]');
    const retry=pending.find(n=>n.kind==='retry'&&data.actions.some(f=>f.scope===n.body.scope));
-   if(retry&&active&&(!hasDialog||el('playerActionDialog').open)){
-     const action=el('playerActionDialog');if(!action.open)action.showModal();
+   if(retry&&active&&!hasDialog){
+     el('retryReason').dataset.scope=retry.body.scope;
      el('retryReason').textContent=retry.body.text;el('retryReason').hidden=false;
      if(!read.has(retry.id)){read.add(retry.id);acknowledge(retry).catch(()=>read.delete(retry.id));}
    }
