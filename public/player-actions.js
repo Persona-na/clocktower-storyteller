@@ -62,7 +62,13 @@ function playerActionControls(submit,boxId='actionChoices',statusId='actionStatu
         for(const [id,label] of [['yes','赞成'],['no','反对']]){
           const button=document.createElement('button');button.type='button';button.textContent=label;
           button.disabled=!form.roles.some(role=>role.id===id);
-          button.onclick=()=>send(false,id);buttons.append(button);
+          button.onclick=()=>{
+            if(id==='yes'&&form.ghostVote&&!window.confirm(
+              '确认使用死亡票，赞成处决 '+form.targetSeat+' 号玩家吗？\n\n这是你仅剩的一票。取消后可以重新选择，投反对票不会消耗死亡票。'
+            ))return;
+            return send(false,id);
+          };
+          buttons.append(button);
         }
         section.append(buttons);
         continue;
