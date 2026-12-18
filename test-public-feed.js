@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {publicEvents,publicBoardGuide,publicBoard,eligibleScripts}=require('./cloud-delivery');
 for(const id of new Set(Array.from({length:11},(_,i)=>eligibleScripts(i+5)).flat())){
   const board=publicBoard(id),guide=publicBoardGuide(id);
-  assert(board.length && board.every(r=>r.name&&r.rule&&'tomd'.includes(r.type)));
+  assert(board.length && board.every(r=>r.name&&r.rule&&(id==='edo'?'tomdv':'tomd').includes(r.type)));
   assert(guide.name && guide.notes.slice(0,2).every(([label,text])=>label&&text));
 }
 const state={startedSeq:2,players:[{id:'a',seat:1},{id:'b',seat:2}],events:[]};
@@ -29,8 +29,8 @@ for(const [script,{roles,notes}] of Object.entries(reference)){
     const row=board.find(x=>x.name===text.name);
     assert.equal(row.rule,text.rule);
     if(script==='asylum')assert.equal(row.rule,asylum.find(r=>r.name===row.name).ability);
-    else if(script!=='oasis')assert.deepEqual(text,texts[script]?.[role]||texts.official[role]);
-    if(['drunk','marionette','doll','hermit','lunatic'].includes(role))continue;
+    else if(!['edo','oasis'].includes(script))assert.deepEqual(text,texts[script]?.[role]||texts.official[role]);
+    if(['drunk','marionette','doll','hermit','lunatic','kagutsu'].includes(role))continue;
     const card=openingCard({script,players:[{seat:1,role,shown:role}]},1);
     assert.equal(card.name,text.name);
     assert.equal(card.rule,text.rule);

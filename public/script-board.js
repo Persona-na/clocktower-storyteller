@@ -22,8 +22,8 @@ async function playerBoardPNG(id){
   ctx.font=font(17);
   return {role,name,image,body:lines(rule,column-77)};
  }));
- const labels={t:'镇民',o:'外来者',m:'爪牙',d:'恶魔'};
- const colors={t:'#28556b',o:'#436d7b',m:'#823c51',d:'#772f39'};
+ const labels={t:'镇民',o:'外来者',m:'爪牙',d:'恶魔',v:'旅行者'};
+ const colors={t:'#28556b',o:'#436d7b',m:'#823c51',d:'#772f39',v:'#966c2e'};
  const drawText=(text,x,y,size,color,bold=false)=>{ctx.font=font(size,bold);ctx.fillStyle=color;ctx.fillText(text,x,y)};
  function drawColumn(types,x,paint){
   let y=101;
@@ -47,7 +47,7 @@ async function playerBoardPNG(id){
   }
   return y;
  }
- const bottom=Math.max(drawColumn('t',margin,false),drawColumn('omd',margin+column+gap,false));
+ const bottom=Math.max(drawColumn('t',margin,false),drawColumn('omdv',margin+column+gap,false));
  const notes=PLAYER_REFERENCE[id].notes;
  ctx.font=font(17);
  const footer=notes.map(([title,text])=>({title,body:lines(text,width-2*margin-32)}));
@@ -55,7 +55,7 @@ async function playerBoardPNG(id){
  canvas.width=width*2;canvas.height=height*2;ctx.scale(2,2);ctx.fillStyle='#faf6ed';ctx.fillRect(0,0,width,height);
  drawText(script.name,margin,51,35,'#232f39',true);
  drawText('玩家角色板 · '+(script.min===script.max?script.min:script.min+'—'+script.max)+'人',margin,79,17,'#675d4f');
- drawColumn('t',margin,true);drawColumn('omd',margin+column+gap,true);
+ drawColumn('t',margin,true);drawColumn('omdv',margin+column+gap,true);
  ctx.fillStyle='#ede6d7';ctx.fillRect(margin,bottom+6,width-2*margin,height-bottom-27);
  let y=bottom+36;
  for(const row of footer){drawText(row.title,margin+16,y,19,'#4e4435',true);y+=25;for(const line of row.body){drawText(line,margin+16,y,17,'#303438');y+=24}y+=15}

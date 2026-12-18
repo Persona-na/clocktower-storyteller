@@ -433,6 +433,7 @@ const oasisArtGroups={
  savant:'sv-reviewed-v1',barber:'sv-reviewed-v1',pithag:'sv-reviewed-v1',vigormortis:'sv-reviewed-v1'
 };
 function portraitForRole(r,script=''){
+ if(script==='edo')return asylumRoleToken(r,'江户志异');
  if(script==='oasis'&&SCRIPTS.oasis.roles.includes(r)){
    if(r==='drunk')return 'oasis-icons/drunk.webp';
    return oasisArtGroups[r]?'portraits/'+oasisArtGroups[r]+'/'+r+'.png':'portraits/oasis/'+r+'.webp';
@@ -630,7 +631,7 @@ function arcanistGuessForm(state,p){
    scope:[state.startedSeq,state.round,'day',p.seat,'arcanist',''].join('/'),
    min:0,max:0,targets:[],roles:p.arcPair.map(id=>({id,label:R[id][0]}))};
 }
-function orderedVoters(playersAtTable,v){if(!v)return [];const start=playersAtTable.findIndex(p=>p.id===v.target)+1;const players=playersAtTable.map((_,i)=>playersAtTable[(start+i)%playersAtTable.length]).filter(p=>p.alive||p.vote||v.votes.some(x=>x.player===p.id));return v.potionFirst?[...players.filter(p=>p.id===v.potionFirst),...players.filter(p=>p.id!==v.potionFirst)]:players}
+function orderedVoters(playersAtTable,v){if(!v)return [];const start=playersAtTable.findIndex(p=>p.id===v.target)+1;const players=playersAtTable.map((_,i)=>playersAtTable[(start+i)%playersAtTable.length]).filter(p=>!p.frozen).filter(p=>p.alive||p.vote||v.votes.some(x=>x.player===p.id));return v.potionFirst?[...players.filter(p=>p.id===v.potionFirst),...players.filter(p=>p.id!==v.potionFirst)]:players}
 
 function playerBallot(state){
  const vote=state.currentVote;

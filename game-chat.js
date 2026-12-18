@@ -8,7 +8,7 @@ function gameChat(db){
   const add=db.prepare('INSERT INTO chat_inbox(game,seat,channel,sender,text,sent,unread) VALUES(?,?,?,?,?,?,?)');
   const counts=db.prepare('SELECT channel,count(*) AS n FROM chat_inbox WHERE game=? AND seat=? AND unread=1 GROUP BY channel');
   function summary(state,player){
-    const evil=player.alignment==='evil';
+    const evil=player.alignment==='evil'&&!player.unknownEvil;
     const unread=Object.fromEntries(counts.all(state.startedSeq,player.seat).filter(r=>r.channel!=='evil'||evil).map(r=>[r.channel,r.n]));
     return {evil,unread};
   }
@@ -17,11 +17,11 @@ function gameChat(db){
     const {startedSeq:game,players}=state,{seat}=player,{channel}=body;
     if(body.game!==game||state.phase==='ended')fail(409,'当前对局已切换或结束');
     const peer=players.find(q=>q.seat!==seat&&channel==='dm-'+q.seat);
-    if(channel==='evil'&&player.alignment!=='evil')fail(403,'无法进入该会话');
+    if(channel==='evil'&&(player.alignment!=='evil'||player.unknownEvil))fail(403,'无法进入该会话');
     if(!peer&&channel!=='all'&&channel!=='evil')fail(400,'无效会话');
     if(body.action==='chat-send'){
       if(typeof body.text!=='string'||!body.text.trim()||body.text.length>1000)fail(400,'请输入 1–1000 字的消息');
-      const recipients=peer?[player,peer]:channel==='all'?players:players.filter(q=>q.alignment==='evil');
+      const recipients=peer?[player,peer]:channel==='all'?players:players.filter(q=>q.alignment==='evil'&&!q.unknownEvil);
       const sent=new Date().toISOString();
       db.exec('BEGIN IMMEDIATE');
       try{
