@@ -17,7 +17,14 @@ function boardText(script,role){
     const row=asylumBoard.get(role==='hermit'?'隐士':roles[role]?.[0]);
     if(row?.ability)return {name:row.name,rule:row.ability};
   }
-  return (script==='sword'&&boardTexts.sword[role])||boardTexts.official[role];
+  return boardTexts[script]?.[role]||boardTexts.official[role];
+}
+// The browser's image exports use the same public text and guides as the player API.
+function playerReference(){
+  return Object.fromEntries(Object.entries(scripts).map(([id,script])=>[id,{
+    roles:Object.fromEntries(script.roles.map(role=>[role,boardText(id,role)])),
+    notes:publicBoardGuide(id).notes
+  }]));
 }
 function roleCard(script, role) {
   if (!roles[role] || !scripts[script]) return null;
@@ -47,7 +54,8 @@ function publicBoardGuide(id='tb') {
   const order=list=>list.map(role=>special[role]||boardText(id,role)?.name||roles[role][0]).join(' → ');
   return {name:script.name, notes:[
     ['首夜',order(script.first)],['其他夜晚',order(script.other)],
-    ...(script.fabled||[]).map(f=>[f.name,f.text]),...(script.boardGuide||[])
+    ...(script.fabled||[]).map(f=>[f.name,id==='asylum'?asylumBoard.get(f.name).ability:f.text]),...(script.boardGuide||[]),
+    ...(script.roles.some(r=>boardText(id,r)?.rule.includes('*'))?[['*','代表非首个夜晚。']]:[])
   ]};
 }
 // Project public facts only. Resolution details and unannounced night deaths stay private.
@@ -148,4 +156,4 @@ function publicSeats(state,names){
     return member;
   }).sort((a,b)=>a.seat-b.seat);
 }
-module.exports={artistQuestionForm,arcanistGuessForm,publicSeats,playerBallot,damselGuessForm,eligibleScripts,openingCard,publicBoard,publicBoardGuide,publicEvents,initDelivery};
+module.exports={playerReference,artistQuestionForm,arcanistGuessForm,publicSeats,playerBallot,damselGuessForm,eligibleScripts,openingCard,publicBoard,publicBoardGuide,publicEvents,initDelivery};

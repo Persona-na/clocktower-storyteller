@@ -13,14 +13,14 @@ async function playerBoardPNG(id){
   return result;
  }
  const rows=await Promise.all(script.roles.map(async role=>{
-  const rule=id==='sword'?SWORD_ROLES[role][2]:(script.playerRules?.[role]||PLAYER_RULES.roles[role]).text;
+  const {name,rule}=PLAYER_REFERENCE[id].roles[role];
   let image;
   if(role!=='drunk'){
    const img=new Image();img.src=portraitForRole(role,id);
    try{await img.decode();image=img}catch{/* Use the role name as its token when artwork is unavailable. */}
   }
   ctx.font=font(17);
-  return {role,image,body:lines(rule,column-77)};
+  return {role,name,image,body:lines(rule,column-77)};
  }));
  const labels={t:'镇民',o:'外来者',m:'爪牙',d:'恶魔'};
  const colors={t:'#28556b',o:'#436d7b',m:'#823c51',d:'#772f39'};
@@ -32,13 +32,13 @@ async function playerBoardPNG(id){
    if(!list.length)continue;
    if(paint){ctx.fillStyle=colors[type];ctx.fillRect(x,y,column,33);drawText(labels[type],x+12,y+23,18,'#fff',true)}
    y+=42;
-   for(const {role,image,body} of list){
+   for(const {role,name,image,body} of list){
     const h=Math.max(70,35+body.length*23);
     if(paint){
      ctx.save();ctx.beginPath();ctx.arc(x+29,y+30,27,0,Math.PI*2);ctx.clip();
      if(image){const size=Math.min(image.width,image.height);ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,x+2,y+3,54,54)}
      else{ctx.fillStyle='#e4dac5';ctx.fillRect(x+2,y+3,54,54);drawText(role==='drunk'?'醉':R[role][0][0],x+16,y+39,24,colors[type],true)}
-     ctx.restore();drawText(R[role][0],x+69,y+21,21,colors[type],true);
+     ctx.restore();drawText(name,x+69,y+21,21,colors[type],true);
      body.forEach((line,i)=>drawText(line,x+69,y+45+i*23,17,'#262b31'));
      ctx.fillStyle='#d9cfbc';ctx.fillRect(x,y+h,column,1);
     }
@@ -48,9 +48,7 @@ async function playerBoardPNG(id){
   return y;
  }
  const bottom=Math.max(drawColumn('t',margin,false),drawColumn('omd',margin+column+gap,false));
- const special={evilinfo:'邪恶初始信息',minioninfo:'爪牙初始信息',demoninfo:'恶魔初始信息'};
- const notes=[['首夜',script.first],['其他夜晚',script.other]].map(([label,order])=>[label,order.map(r=>special[r]||R[r][0]).join(' → ')]);
- notes.push(...(script.fabled||[]).map(f=>[f.name,f.text]),...(script.boardGuide||[]));
+ const notes=PLAYER_REFERENCE[id].notes;
  ctx.font=font(17);
  const footer=notes.map(([title,text])=>({title,body:lines(text,width-2*margin-32)}));
  const height=bottom+55+footer.reduce((n,row)=>n+40+row.body.length*24,0);

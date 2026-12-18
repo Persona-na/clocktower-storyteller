@@ -141,6 +141,10 @@ for(const [id,[label,type,rule]] of Object.entries(SWORD_ROLES)){
  }
 }
 SCRIPTS.sword={name:'剑与魔法',min:7,max:15,roles:Object.keys(SWORD_ROLES),description:'勇者必定在场。使用遥的角色板及本桌裁定。',
+ boardGuide:[
+  ['可能','某件事情“可能”发生，代表说书人决定该事情是否发生。'],
+  ['中毒/醉酒','中毒的玩家会失去能力，但会以为自己仍具有能力，说书人会做出这些玩家仍然具有能力的行为。如果中毒的玩家的角色能力会给他提供信息，说书人可能会给出错误信息，中毒的玩家不会得知自己中毒。醉酒同理。']
+ ],
  first:'minioninfo demoninfo voyager arcanist mercenary hydra hostess priest fortune seamstress'.split(' '),
  other:'sectarian apothecary mercenary sacrifice slime mimic hexmage hydra overlord shadowblade unspeakable priest fortune flowergirl seamstress wiccan berserker'.split(' ')};
 function swordSetup(n,rng){

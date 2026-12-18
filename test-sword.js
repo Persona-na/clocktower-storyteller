@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const dir=path.join(__dirname,'public'),nodes=new Map();
 let seed=345678;
-const ctx={assert,structuredClone,confirm:()=>true,prompt:()=> '1',setTimeout,fetch:()=>new Promise(()=>{}),
+const ctx={PLAYER_REFERENCE:require("./cloud-delivery").playerReference(),assert,structuredClone,confirm:()=>true,prompt:()=> '1',setTimeout,fetch:()=>new Promise(()=>{}),
  rng:()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32),
  document:{getElementById(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)}}};
 vm.createContext(ctx);
