@@ -56,9 +56,17 @@ if(document.documentElement.classList.contains('cloud-host')){
         if(events.some(e=>e.type==='player_action_confirmed'&&e.payload.scope===scope))return;
         out.push({id,label,seat:p.seat,scope,kind,min,max,targets:all,roles:[],...(kind==='night'?{binding:{ability:night.r,actor:night.p.id}}:{}),...options});
       }
-      if(discussion && p.alive && nominationsOpen() && $('nominate') && !S.nominations.some(n=>n.actor===p.id)){
-        const available=S.players.filter(q=>!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
+      if(discussion && !p.frozen && p.alive && nominationsOpen() && $('nominate') && !S.nominations.some(n=>n.actor===p.id)){
+        const available=S.players.filter(q=>!q.frozen&&!S.nominations.some(n=>n.target===q.id)).map(q=>q.seat);
         if(available.length)add('nominate','提名一名玩家',1,1,{kind:'table',targets:available});
+      }
+      if(scriptId()==='edo'){
+        if(discussion)edoDayForms(p,add);
+        if(night?.p===p){
+          const f=edoForm(night);
+          if(f)add('night',f.label,f.min,f.max,f);
+        }
+        continue;
       }
       const artist=artistQuestionForm(S,p);if(artist)out.push(artist);
       const arc=arcanistGuessForm(S,p);if(arc)out.push(arc);
@@ -66,7 +74,7 @@ if(document.documentElement.classList.contains('cloud-host')){
       if(guess)out.push(guess);
       if(S.pending?.some(q=>q.kind==='notice'&&q.player===p.id))continue;
       const offer=r=>catalog?scriptRoles().includes(r):known(r)||hasAbility(p,r);
-      if(discussion && p.alive){
+      if(discussion && !p.frozen && p.alive){
         if(offer('slayer')&&(catalog||!p.used))add('slayer','猎手开枪',1,1);
         if(scriptRoles().includes('juggler')&&offer('juggler')&&(catalog||((p.firstDay||1)===S.round&&!p.juggle)))
           add('juggler','杂耍猜测',0,5,{pairs:true,roles:pool()});
@@ -131,7 +139,7 @@ if(document.documentElement.classList.contains('cloud-host')){
   }
   const dayRole=f=>f.id!=='artist_question'&&f.id!=='arcanist'&&f.id!=='damsel'&&!['night','table'].includes(f.kind);
   function forms(){
-    if(S?.phase!=='day')return buildForms();
+    if(S?.phase!=='day'||scriptId()==='edo')return buildForms();
     const events=currentGameEvents();
     const issued=new Map(events.filter(e=>e.round===S.round&&e.phase==='day'&&e.type==='day_instruction').map(e=>[e.payload.scope,e.seq]));
     return buildForms(true).flatMap(f=>{
@@ -143,6 +151,7 @@ if(document.documentElement.classList.contains('cloud-host')){
     });
   }
   function instructionPanel(){
+    if(scriptId()==='edo')return;
     const choices=buildForms(true).filter(dayRole);
     if(!choices.length||$('dayInstruction'))return;
     const box=document.createElement('fieldset');box.id='dayInstruction';
@@ -222,7 +231,8 @@ if(document.documentElement.classList.contains('cloud-host')){
       received=receipt;
       try{
         const id=f.id;
-        if(id==='artist_question'){
+        if(id.startsWith('edo_'))act(()=>edoVisit(p,id.slice(4),roles[0]));
+        else if(id==='artist_question'){
           const resolve=isExpandedScript()?extraArtist:giveArtist;
           act(()=>resolve(p,r.answer.question,judgment.truth.value,judgment.answer.value));
         }else if(id==='nominate')act(()=>playerNominate(p.id,q.id));

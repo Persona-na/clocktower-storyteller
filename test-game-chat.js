@@ -22,3 +22,12 @@ state.startedSeq=4;
 assert.throws(()=>action(4,'all','旧对局'),{status:409});
 assert.equal(chat.handle(state,players[3],{game:4,channel:'all',action:'chat-read'}).messages.length,0);
 console.log('PASS player chat: DM isolation, dead seats, groups, unread, alignment changes, stale games');
+{
+ const spy={seat:1,alignment:'evil',unknownEvil:true};
+ const room={startedSeq:100,phase:'night',players:[spy,{seat:2,alignment:'evil'}]};
+ assert.equal(chat.summary(room,spy).evil,false);
+ assert.throws(()=>chat.handle(room,spy,{game:100,channel:'evil',action:'chat-read'}),{status:403});
+ chat.handle(room,room.players[1],{game:100,channel:'evil',action:'chat-send',text:'team'});
+ spy.unknownEvil=false;
+ assert.equal(chat.handle(room,spy,{game:100,channel:'evil',action:'chat-read'}).messages.length,0);
+}

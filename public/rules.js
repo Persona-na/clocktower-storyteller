@@ -2,7 +2,7 @@
 const COUNTS={6:[3,1,1,1],7:[5,0,1,1],8:[5,1,1,1],9:[5,2,1,1],10:[7,0,2,1],11:[7,1,2,1],12:[7,2,2,1],13:[9,0,3,1],14:[9,1,3,1],15:[9,2,3,1]};
 function shuffle(xs,rng=Math.random){const a=[...xs];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function demonBluffCandidates(script,players){
- return scriptRoles(script).filter(r=>r!=='lunatic'&&['t','o'].includes(R[r][1])&&!players.some(p=>p.role===r||p.shown===r));
+ return scriptRoles(script).filter(r=>r!=='lunatic'&&r!=='amatera'&&['t','o'].includes(R[r][1])&&!players.some(p=>p.role===r||p.shown===r));
 }
 function demonBluffs(script,players,rng=Math.random){
  return shuffle(demonBluffCandidates(script,players),rng).slice(0,3);
@@ -10,6 +10,7 @@ function demonBluffs(script,players,rng=Math.random){
 function setupCounts(n,demon,baron=false,script='tb'){const counts=[...COUNTS[n]];const delta=baron?Math.min(2,Math.max(0,(SCRIPTS[script]?.roles.filter(r=>R[r][1]==='o').length||4)-counts[1])):demon==='fanggu'?1:demon==='vigormortis'&&counts[1]>0?-1:0;counts[0]-=delta;counts[1]+=delta;return counts}
 function randomSetup(n,rng=Math.random,script='tb'){
  if(setupRangeError(n,script))throw Error(setupRangeError(n,script));
+ if(script==="edo")return edoSetup(n,rng);
  if(script==="oasis")return oasisSetup(n,rng);
  if(script==="sword")return swordSetup(n,rng);
  if(isV5(script))return v5RandomSetup(n,rng);
@@ -23,6 +24,7 @@ function setupError(players,script='tb'){
  if(setupRangeError(players.length,script))return setupRangeError(players.length,script);
  if(players.some(p=>!SCRIPTS[script].roles.includes(p.role)))return '角色不属于所选剧本';
  if(new Set(players.map(p=>p.role)).size!==players.length)return '真实角色不可重复';
+ if(script==="edo")return edoError(players);
  if(script==="oasis")return oasisSetupError(players);
  if(script==="sword")return swordError(players);
  if(isV5(script))return v5SetupError(players);

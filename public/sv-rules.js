@@ -3,6 +3,7 @@ function nearestTowns(p){const i=S.players.indexOf(p);return [-1,1].map(dir=>{fo
 function abilityAlive(p,seen=new Set()){if(!p)return false;if(p.alive)return true;const d=S.players.find(q=>q.id===p.keptBy);return R[p.role][1]==='m'&&d?.role==='vigormortis'&&baseActive(d,seen)}
 function baseActive(p,seen=new Set(),evenDead=false){return !!p&&(evenDead||abilityAlive(p,seen))&&p.role!=='drunk'&&!impairments(p,seen).length}
 function impairments(p,seen=new Set()){
+ if(scriptId()==='edo')return edoImpair(p,seen);
  if(scriptId()==="sword")return swordImpair(p,seen);
  if(isAsylum())return asylumImpairments(p,seen);
  if(!p||seen.has(p.id))return [];seen=new Set(seen);seen.add(p.id);const out=[];

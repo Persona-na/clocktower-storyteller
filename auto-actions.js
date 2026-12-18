@@ -7,7 +7,7 @@ function createEngine(){
     document:{getElementById:()=>({style:{}})},fetch:()=>new Promise(()=>{}),setTimeout:()=>{}});
   ctx.requestDecision=manual;
   vm.runInContext('Math.random = requestDecision',ctx);
-  for(const file of ['catalog','rules','sv-rules','sv-ui','extra-rules','extra-ui','asylum-rules','asylum-ui','v5-rules','v5-ui','sword-rules','voyager-quests','sword-ui','sword-potions','oasis','app']){
+  for(const file of ['catalog','rules','sv-rules','sv-ui','extra-rules','extra-ui','asylum-rules','asylum-ui','v5-rules','v5-ui','sword-rules','voyager-quests','sword-ui','sword-potions','oasis','edo','app']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'public',file+'.js'),'utf8'),ctx,{filename:file+'.js'});
   }
   return vm.runInContext(`(function(state,form,answer,id){
@@ -20,6 +20,10 @@ function createEngine(){
         recordVote(answer.roles[0]==='yes',true);
       }else if(form.id==='nominate')playerNominate(actor.id,ids[0]);
       else return null;
+    }else if(form.kind==='night'&&state.script==='edo'){
+      const t=edoTasks()[0];
+      if(!t||t.p!==actor||t.r!==form.binding?.ability||!edoForm(t))return null;
+      edoStep(t,ids,answer.roles[0]||'',answer.pass);
     }else if(form.kind==='night'&&state.script==='oasis'){
       const t=oasisTasks()[0];
       if(!t||t.p?.id!==actor.id||t.r!==form.binding?.ability)return null;
@@ -39,7 +43,7 @@ function createEngine(){
   })`,ctx);
 }
 module.exports=function automaticResult(state,form,answer,id){
-  if(state.phase==='night'?(state.script!=='oasis'||form.kind!=='night'):!['table','private'].includes(form.kind))return null;
+  if(state.phase==='night'?(!['oasis','edo'].includes(state.script)||form.kind!=='night'):!['table','private'].includes(form.kind))return null;
   run ||= createEngine();
   try{return run(state,form,answer,id);}
   catch{return null;} // A rule may require adjudication or reject a target. Keep the original request for review.

@@ -52,7 +52,7 @@ function playerActions(db,autoResolve){
       if(s.phase!=='day'||s.executed||s.v5Outcome||s.currentVote||
          (s.nominationRound!==s.round&&!nominations.length))fail('当前未开放新提名');
       const actor=s.players.find(p=>p.seat===seat),target=s.players.find(p=>p.seat===b.answer?.targets?.[0]);
-      if(!actor?.alive||!target||nominations.some(n=>n.actor===actor.id||n.target===target.id))fail('今日提名资格或目标已变化');
+      if(!actor?.alive||!target||actor.frozen||target.frozen||nominations.some(n=>n.actor===actor.id||n.target===target.id))fail('今日提名资格或目标已变化');
       if(pending(s).some(r=>r.form.id==='nominate'))fail('已有提名正在处理，请在该次结束后再提名');
     }
     if(form.id==='vote'&&s.currentVote?.debating)fail('请等待辩护结束后投票');
@@ -81,7 +81,7 @@ function playerActions(db,autoResolve){
     if(old)db.prepare("UPDATE action_request_cloud SET status='replaced' WHERE id=?").run(old.id);
     const inserted=db.prepare("INSERT INTO action_request_cloud(game,seat,scope,form,answer,summary,status) VALUES(?,?,?,?,?,?,'pending')")
       .run(s.startedSeq,seat,form.scope,JSON.stringify(form),JSON.stringify(answer),summary);
-    if(form.id!=='artist_question'&&!form.directed&&s.phase!=='night'&&autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
+    if(form.id!=='artist_question'&&!form.directed&&(s.phase!=='night'||s.script==='edo')&&autoResolve?.(s,form,answer,Number(inserted.lastInsertRowid)))return {automatic:true};
     if(form.id==='vote')fail('投票未记录，请刷新后重试');
     mail(s.startedSeq,seat,summary+(form.kind==='public'?' · 等待说书人确认公开':' · 选择已记录'));
     return {automatic:false};

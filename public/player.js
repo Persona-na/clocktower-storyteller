@@ -122,7 +122,7 @@
     };
     list.replaceChildren();
     el('boardTitle').textContent=(guide?.name||'本局')+' · 角色板';
-    for(const [type,label] of Object.entries({t:'镇民',o:'外来者',m:'爪牙',d:'恶魔'})){
+    for(const [type,label] of Object.entries({t:'镇民',o:'外来者',m:'爪牙',d:'恶魔',v:'旅行者'})){
       const group=data.board.filter(role=>role.type===type);
       if(!group.length)continue;
       list.append(item('h3',label));
