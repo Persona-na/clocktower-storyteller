@@ -433,7 +433,7 @@ const oasisArtGroups={
  savant:'sv-reviewed-v1',barber:'sv-reviewed-v1',pithag:'sv-reviewed-v1',vigormortis:'sv-reviewed-v1'
 };
 function portraitForRole(r,script=''){
- if(script==='edo')return asylumRoleToken(r,'江户志异');
+ if(script==='edo'&&SCRIPTS.edo?.roles.includes(r))return 'edo-art/'+r+'.webp';
  if(script==='oasis'&&SCRIPTS.oasis.roles.includes(r)){
    if(r==='drunk')return 'oasis-icons/drunk.webp';
    return oasisArtGroups[r]?'portraits/'+oasisArtGroups[r]+'/'+r+'.png':'portraits/oasis/'+r+'.webp';

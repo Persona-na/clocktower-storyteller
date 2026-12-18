@@ -1,5 +1,5 @@
 
-const CARD_SCRIPTS=new Set(['tb','sv','ngj','strings','pies','hengxing','sword','oasis']);
+const CARD_SCRIPTS=new Set(['tb','sv','ngj','strings','pies','hengxing','sword','oasis','edo']);
 async function copyCardPNG(blobPromise){
  if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('请使用「保存 PNG」后发送图片');
  await navigator.clipboard.write([new ClipboardItem({'image/png':blobPromise})]);
@@ -10,7 +10,7 @@ async function fetchCardPNG(url){
  return response.blob();
 }
 function initialCard(script,p){
- const hidden=['drunk','lunatic','marionette'].includes(p.role);
+ const hidden=['drunk','lunatic','marionette','kagutsu','amatera'].includes(p.role);
  const id=hidden?p.shown:p.role;
  if(!CARD_SCRIPTS.has(script)||!R[id]||hidden&&id===p.role)throw Error('缺少可分发的玩家身份');
  const {name,rule}=PLAYER_REFERENCE[script].roles[id];
@@ -19,6 +19,7 @@ function initialCard(script,p){
 }
 async function drawInitialCard(card){
  const portrait=new Image();portrait.src=card.portrait;await portrait.decode();
+ if(card.script==='江户志异')return new Promise((resolve,reject)=>edoCardFrame(card,portrait).toBlob(b=>b?resolve(b):reject(Error('身份卡生成失败')),'image/png'));
  if(card.script===SCRIPTS.sword.name)return drawSwordIdentity(card,portrait);
  const canvas=document.createElement('canvas');
  canvas.width=900;

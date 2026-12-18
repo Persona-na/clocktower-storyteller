@@ -76,3 +76,11 @@ for(let i=0;i<150;i++){
 }
 `);
 console.log('PASS Edo: 2800 setups, 150 multi-night simulations, hidden cards, transfers, ice, chat recognition, inheritance');
+for(const id of run('SCRIPTS.edo.roles')){
+ const art=run("portraitForRole('"+id+"','edo')");
+ assert.equal(art,'edo-art/'+id+'.webp');
+ assert.equal(fs.readFileSync(__dirname+'/public/'+art).toString('ascii',8,12),'WEBP');
+}
+const mask=d.openingCard({script:'edo',players:[{seat:1,role:'kagutsu',shown:'kaji'}]},1);
+assert.equal(mask.portrait,'edo-art/kaji.webp');
+assert.equal(mask.type,'t');
