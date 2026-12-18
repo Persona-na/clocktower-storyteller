@@ -6,13 +6,18 @@ const ctx={PLAYER_REFERENCE:require("./cloud-delivery").playerReference(),assert
  rng:()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32),
  document:{getElementById(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)}}};
 vm.createContext(ctx);
-for(const f of ['catalog','rules','sv-rules','sv-ui','extra-rules','extra-ui','asylum-rules','asylum-ui','v5-rules','v5-ui','sword-rules','voyager-quests','sword-ui','sword-potions','player-cards','oasis','app'])
+for(const f of ['catalog','rules','sv-rules','sv-ui','extra-rules','extra-ui','asylum-rules','asylum-ui','v5-rules','v5-ui','sword-rules','voyager-quests','sword-ui','sword-potions','player-cards','oasis','edo','app'])
  vm.runInContext(fs.readFileSync(path.join(dir,f+'.js'),'utf8'),ctx,{filename:f+'.js'});
 vm.runInContext(`
 function game(roles,round=2){S={script:'sword',round,phase:'night',events:[],done:[],pending:[],effects:[],nominations:[],seq:0,players:roles.split(' ').map((r,i)=>({role:r,id:'p'+(i+1),seat:i+1,alignment:'md'.includes(R[r][1])?'evil':'good',alive:true,shown:r})),bluffs:[]}}
 assert.equal(SCRIPTS.sword.roles.length,25);
 for(let n=7;n<=15;n++)for(let i=0;i<250;i++){
  const d=randomSetup(n,rng,'sword');assert.equal(d.players.length,n);assert.equal(setupError(d.players,'sword'),'');
+ if(!d.players.some(p=>p.role==='unspeakable')){
+  const modifiers=d.players.filter(p=>['hostess','shadowblade'].includes(p.role)).length;
+  assert.equal(d.players.filter(p=>R[p.role][1]==='o').length,(n===13?1:COUNTS[n][1])+modifiers);
+ }
+ assert.deepEqual([...COUNTS[13]],[9,0,3,1]);
  assert.equal(d.bluffs.length,3);assert.ok(!d.bluffs.some(r=>d.players.some(p=>p.role===r)));
  S={...d,phase:'night',round:1,seq:0,done:[],events:[],pending:[],effects:[]};swordInitialize();
  if(i>=10)continue;
@@ -105,8 +110,8 @@ for(const [sid,real,shown] of [['tb','drunk','empath'],['strings','marionette','
  const hidden=initialCard(sid,{role:real,shown,seat:3}),normal=initialCard(sid,{role:shown,shown,seat:3});
  assert.deepEqual(hidden,normal);
 }
-for(const sid of CARD_SCRIPTS)for(const r of SCRIPTS[sid].roles.filter(r=>!['drunk','lunatic','marionette'].includes(r))){
- const card=initialCard(sid,{role:r,shown:r,seat:1});assert.ok(card.rule);assert.ok(card.portrait.endsWith('.png')||(sid==='oasis'&&card.portrait.endsWith('.webp')));
+for(const sid of CARD_SCRIPTS)for(const r of SCRIPTS[sid].roles.filter(r=>!['drunk','lunatic','marionette','kagutsu','amatera'].includes(r))){
+ const card=initialCard(sid,{role:r,shown:r,seat:1});assert.ok(card.rule);assert.ok(card.portrait.endsWith('.png')||(['edo','oasis'].includes(sid)&&card.portrait.endsWith('.webp')));
 }
 game('apothecary hero lady fortune hydra');S.phase='day';S.players[0].potionId='repeat';S.players[1].alive=false;S.players[1].vote=true;
 nominate('p1','p4');useSwordPotion(S.players[0]);assert.equal(pendingVoters()[0].id,'p1');recordVote(true);
