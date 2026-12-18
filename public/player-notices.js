@@ -40,6 +40,7 @@ function playerNoticeView(el){
        const p=document.createElement('p');p.textContent=item.text;el('noticeBody').append(p);
        if(item.image){const img=document.createElement('img');img.alt='';img.src=item.image;el('noticeBody').append(img);}
      }
+     if(n.kind==='identity'&&card?.portrait?.startsWith('edo-art/'))showEdoFrame(el('noticeBody'),card);
      revealed=true;el('noticeRead').textContent='确认已读';return;
    }
    saving=true;el('noticeRead').disabled=true;

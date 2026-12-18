@@ -162,6 +162,7 @@
       el('heading').textContent=data.seat+' 号座位';
       el('identity').textContent=data.card?.name||'等待说书人分发身份';
       el('rule').textContent=data.card?.rule||'';
+      showEdoFrame(el('identityDetails'),data.card);
       const art=el('art');art.hidden=!data.card?.portrait;
       if(data.card?.portrait && art.getAttribute('src')!==data.card.portrait)art.src=data.card.portrait;
       el('phase').textContent=data.phase==='ended'?['对局已结束',data.result].filter(Boolean).join(' · '):'第 '+data.round+' 轮 · '+({day:'白天',night:'夜晚'}[data.phase]||'对局');

@@ -110,3 +110,7 @@
 #chatLines{list-style:none;margin:.75rem 0;padding:0;max-height:36dvh;overflow:auto}
 #chatLines li{padding:.45rem 0;border-bottom:1px solid #8885;white-space:pre-wrap;overflow-wrap:anywhere}
 #chatLines small{display:block}
+
+.edo-frame canvas{display:block;width:100%;height:auto}
+.edo-frame{max-width:380px;margin:12px auto;box-shadow:0 6px 14px #10121944}
+#identityDetails.edo-ready>:is(#identity,#art,#rule),#noticeBody.edo-ready:has(.edo-frame canvas)>:is(img,p){display:none}
